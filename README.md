@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 📧 MailShift.ai  
 
-## Getting Started
+**Your Inbox, Reimagined as a Knowledge Graph.**  
+Privacy-first. AI-powered. Hackathon-ready.  
 
-First, run the development server:
+---
+
+## 🚀 What is MailShift.ai?  
+
+MailShift.ai transforms your messy inbox into a **structured knowledge graph** you can query like a brain.  
+
+Instead of searching emails, you can ask:  
+
+- *“What decisions were made about Project Alpha last month?”*
+- *“Who usually approves budget requests?”*  
+- *“Summarize all conversations where deadlines slipped.”*  
+
+Behind the scenes, MailShift.ai uses **Graph RAG (Graph-based Retrieval-Augmented Generation)** to connect people, topics, and threads — giving you **context-rich, privacy-conscious insights**.  
+
+---
+
+## ✨ Why MailShift.ai?  
+
+- 🔒 **Privacy-First** → Run locally with a self-hosted 120B model or hybrid with OpenAI.  
+- 🧠 **Graph RAG > Vector RAG** → Understands relationships, not just keywords.  
+- ⚡ **Hackathon-Ready** → Built with Next.js, Tailwind, GSAP, and OpenAI SDK.  
+- 🎨 **Visual Wow Factor** → Interactive graph visualization of your inbox.  
+- 📈 **Scalable** → Works for personal inboxes, teams, or enterprise knowledge graphs.  
+
+---
+
+## 🛠️ Tech Stack  
+
+- **Frontend** → Next.js + TailwindCSS + GSAP (beautiful graph animations)  
+- **Backend** → Node.js + OpenAI SDK (embeddings + reasoning)  
+- **Graph Database** → Neo4j  
+- **LLM Options** →  
+  - OpenAI GPT models (fast prototyping)  
+  - Self-hosted 120B open-source model (privacy mode)  
+
+---
+
+## ⚙️ How It Works  
+
+1. **Ingest Emails** → Parse inbox (IMAP/Gmail API).  
+2. **Entity Extraction** → Identify people, topics, threads, attachments.  
+3. **Graph Building** → Store relationships in Neo4j.  
+4. **Query with AI** → Use Graph RAG + LLM to answer natural language questions.  
+5. **Visualize** → See your inbox as a living, interactive graph.  
+
+---
+
+## 🎥 Demo Flow (Hackathon Pitch)  
+
+1. Upload a sample inbox.  
+2. Ask: *“Who’s blocking the design review?”* → Graph lights up.  
+3. Ask: *“Timeline of budget approvals?”* → Graph reconstructs the story.  
+4. Toggle **Privacy Mode** → Switch between OpenAI + local 120B model.  
+5. Judges go: 🤯  
+
+---
+
+## 📦 Quick Start  
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Clone the repo (private)
+git clone <your-private-repo-url>
+cd mailshift.ai
+
+# 2. Install dependencies
+pnpm install
+
+# 3. Setup environment
+cp .env.example .env
+# Add your OpenAI API key + DB connection string
+
+# 4. Run the dev server
+pnpm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🔮 Future Vision  
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- 📊 Team-wide knowledge graphs (Slack, Notion, GitHub issues).  
+- 🧩 Plugins for Jira, Trello, Linear.  
+- 🧠 Memory Mode → Detect recurring patterns (e.g., “remind me if deadlines slip again”).  
+- 🔐 End-to-end encrypted local mode.  
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 📜 License  
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+All rights reserved. MailShift.ai is a closed-source project.  
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🌟 Hackathon Tagline  
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> **MailShift.ai — Not just email search. Your inbox, reimagined as a knowledge graph you can trust.**
