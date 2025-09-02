@@ -1,9 +1,9 @@
-import { SignUp } from "@clerk/nextjs";
+import SignUpDesign from "@/components/SignUpDesign";
 
 export default function SignUpPage() {
   return (
     <>
-      <SignUp routing="hash" />
+      <SignUpDesign />
     </>
   );
 }

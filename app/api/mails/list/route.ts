@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from "next/server";
+import { gmailApi } from "@/lib/server-api-client";
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const query = searchParams.get('query') || 'in:inbox';
+    const maxResults = parseInt(searchParams.get('maxResults') || '10');
+
+    // Get the list of message IDs
+    const listData = await gmailApi.getMessages(query, maxResults);
+    
+    if (!listData.messages || listData.messages.length === 0) {
+      return NextResponse.json({ success: true, data: { messages: [] } });
+    }
+    
+    // Get detailed information for each message
+    const messagesWithMetadata = await Promise.all(
+      listData.messages.map(async (message: any) => {
+        try {
+          const messageData = await gmailApi.getMessageWithMetadata(message.id);
+          const headers = messageData.payload?.headers || [];
+          
+          const subject = headers.find((h: any) => h.name === "Subject")?.value || "No Subject";
+          const from = headers.find((h: any) => h.name === "From")?.value || "Unknown Sender";
+          const date = headers.find((h: any) => h.name === "Date")?.value || "";
+          
+          return {
+            id: message.id,
+            threadId: message.threadId,
+            subject,
+            from,
+            date,
+            snippet: messageData.snippet || ""
+          };
+        } catch (error) {
+          console.error(`Error getting metadata for message ${message.id}:`, error);
+          return {
+            id: message.id,
+            threadId: message.threadId,
+            subject: "Failed to load",
+            from: "Unknown",
+            date: "",
+            snippet: ""
+          };
+        }
+      })
+    );
+    
+    return NextResponse.json({ success: true, data: { messages: messagesWithMetadata } });
+  } catch (error) {
+    console.error("Error getting messages with metadata:", error);
+    return NextResponse.json(
+      { 
+        success: false, 
+        data: { messages: [] },
+        error: error instanceof Error ? error.message : "Unknown error" 
+      },
+      { status: 500 }
+    );
+  }
+}

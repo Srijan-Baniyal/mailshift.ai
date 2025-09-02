@@ -1,9 +1,9 @@
-import { SignIn } from "@clerk/nextjs";
+import SignInDesign from "@/components/SignInDesign";
 
 export default function SignInPage() {
-    return(
-        <>
-        <SignIn routing="hash"/>
-        </>
-    )
+  return (
+    <>
+      <SignInDesign />
+    </>
+  );
 }
