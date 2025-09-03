@@ -7,6 +7,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SignUp } from "@clerk/nextjs";
+import Image from "next/image";
+import SIGN from "@/public/sign/SignUp.png";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -21,10 +23,13 @@ export default function SignUpDesign() {
           aria-label="Brand imagery"
           className="relative hidden md:block"
         >
-          <img
-            src="/bright-modern-workspace-with-laptop-and-natural-li.png"
+          <Image
+            width={1200}
+            height={624}
+            src={SIGN}
             alt="Bright, modern workspace with a laptop and natural light"
             className="h-full w-full object-cover"
+            loading="eager"
           />
         </section>
         <section className="flex items-center justify-center p-6 sm:p-10">
@@ -39,10 +44,7 @@ export default function SignUpDesign() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <SignUp
-                  routing="hash"
-                  forceRedirectUrl={"/dashboard"}
-                />
+                <SignUp routing="hash" forceRedirectUrl={"/dashboard"} />
               </CardContent>
             </Card>
           </div>

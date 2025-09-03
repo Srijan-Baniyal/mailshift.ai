@@ -9,8 +9,7 @@ import Link from "next/link";
 const navigationItems = [
   { name: "Home", href: "/" },
   { name: "About", href: "/about" },
-  { name: "Services", href: "/services" },
-  { name: "Contact", href: "/contact" },
+  { name: "Contact", href: "mailto:john.rambo.9901@gmail.com" },
 ];
 
 export default function Navigation() {

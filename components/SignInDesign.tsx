@@ -7,6 +7,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SignIn } from "@clerk/nextjs";
+import Image from "next/image";
+import SIGNIN from "@/public/sign/SignIn.png";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -21,10 +23,13 @@ export default function SignInDesign() {
           aria-label="Brand imagery"
           className="relative hidden md:block"
         >
-          <img
-            src="/bright-modern-workspace-with-laptop-and-natural-li.png"
+          <Image
+            width={1200}
+            height={624}
+            src={SIGNIN}
             alt="Bright, modern workspace with a laptop and natural light"
             className="h-full w-full object-cover"
+            loading="eager"
           />
         </section>
 
