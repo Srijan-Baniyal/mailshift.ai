@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useAuth } from "@clerk/nextjs";
 
 const navigationItems = [
   { name: "Home", href: "/" },
@@ -14,6 +15,7 @@ const navigationItems = [
 
 export default function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
+  const { isSignedIn, isLoaded } = useAuth();
 
   return (
     <>
@@ -45,23 +47,44 @@ export default function Navigation() {
             </div>
 
             <div className="flex items-center space-x-3">
-              <Link href="/signin">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-primary"
-                >
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/signup">
-                <Button
-                  size="sm"
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6"
-                >
-                  Sign Up
-                </Button>
-              </Link>
+              {!isLoaded ? (
+                // Loading state
+                <div className="flex items-center space-x-3">
+                  <div className="w-16 h-8 bg-muted rounded animate-pulse" />
+                  <div className="w-20 h-8 bg-muted rounded-full animate-pulse" />
+                </div>
+              ) : isSignedIn ? (
+                // Authenticated user - show Dashboard
+                <Link href="/dashboard">
+                  <Button
+                    size="sm"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6"
+                  >
+                    Dashboard
+                  </Button>
+                </Link>
+              ) : (
+                // Unauthenticated user - show Sign In and Sign Up
+                <>
+                  <Link href="/signin">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted-foreground hover:text-primary"
+                    >
+                      Sign In
+                    </Button>
+                  </Link>
+                  <Link href="/signup">
+                    <Button
+                      size="sm"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6"
+                    >
+                      Sign Up
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -138,23 +161,44 @@ export default function Navigation() {
                 transitionDelay: isOpen ? "400ms" : "0ms",
               }}
             >
-              <Link href="/signin">
-                <Button
-                  variant="ghost"
-                  className="w-full text-muted-foreground hover:text-primary justify-center transition-all duration-200 hover:translate-x-1"
-                  onClick={() => setIsOpen(false)}
-                >
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/signup">
-                <Button
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-2 transition-all duration-200 hover:shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5"
-                  onClick={() => setIsOpen(false)}
-                >
-                  Sign Up
-                </Button>
-              </Link>
+              {!isLoaded ? (
+                // Loading state for mobile
+                <div className="space-y-2">
+                  <div className="w-full h-10 bg-muted rounded animate-pulse" />
+                  <div className="w-full h-10 bg-muted rounded-xl animate-pulse" />
+                </div>
+              ) : isSignedIn ? (
+                // Authenticated user - show Dashboard
+                <Link href="/dashboard">
+                  <Button
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-2 transition-all duration-200 hover:shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    Dashboard
+                  </Button>
+                </Link>
+              ) : (
+                // Unauthenticated user - show Sign In and Sign Up
+                <>
+                  <Link href="/signin">
+                    <Button
+                      variant="ghost"
+                      className="w-full text-muted-foreground hover:text-primary justify-center transition-all duration-200 hover:translate-x-1"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Sign In
+                    </Button>
+                  </Link>
+                  <Link href="/signup">
+                    <Button
+                      className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-2 transition-all duration-200 hover:shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Sign Up
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
