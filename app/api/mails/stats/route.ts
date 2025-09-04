@@ -1,10 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { gmailApi } from "@/lib/server-api-client";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const labelsData = await gmailApi.getLabels();
-    console.log("Labels API response:", JSON.stringify(labelsData, null, 2));
     const profileData = await gmailApi.getProfile();
     const importantLabels = ['INBOX', 'SENT', 'DRAFT', 'SPAM', 'TRASH', 'STARRED', 'IMPORTANT'];
     const labelStats: any = {};

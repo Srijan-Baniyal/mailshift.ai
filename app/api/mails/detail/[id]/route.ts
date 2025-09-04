@@ -3,13 +3,13 @@ import { gmailApi } from "@/lib/server-api-client";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { searchParams } = new URL(request.url);
     const format = searchParams.get('format') || 'full';
-    
-    const data = await gmailApi.getMessage(params.id, format);
+    const { id } = await params;
+    const data = await gmailApi.getMessage(id, format);
     return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error("Error getting full message:", error);

@@ -3,6 +3,7 @@
 import { SignOutButton, useClerk } from "@clerk/nextjs";
 import { useMessagesWithMetadata, useFullMessage, useGmailStats } from "@/lib/queries";
 import { useState } from "react";
+import AskGPT from "@/components/AskGPT";
 
 
 function extractEmailBody(message: any) {
@@ -202,9 +203,6 @@ export default function Dashboard() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-2 mb-1">
-                        <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
-                          {message.from.charAt(0).toUpperCase()}
-                        </div>
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                             {message.from.includes('<') 
@@ -300,6 +298,7 @@ export default function Dashboard() {
       )}
       <br />
       <SignOutButton />
+      <AskGPT />
     </>
   );
 }
