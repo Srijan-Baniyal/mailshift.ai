@@ -1,6 +1,6 @@
 "use client";
 
-import { createBlogAction } from "../actions/insert";
+import { createBlogAction } from "../actions/blogs/InsertBlog";
 import { useState } from "react";
 
 export default function Try() {
