@@ -36,7 +36,7 @@ export default function RootLayout({
         >
           <ReactQueryProvider>
             <ThemeProvider>
-              {children}
+                {children}
               <ReactQueryDevtools />
             </ThemeProvider>
           </ReactQueryProvider>
