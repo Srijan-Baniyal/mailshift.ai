@@ -46,6 +46,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import Try from "@/components/Try";
+import EmailViewer from "@/components/EmailViewer";
 
 export default function Dashboard() {
   const { theme } = useTheme();
@@ -551,11 +552,7 @@ export default function Dashboard() {
                             <div className="p-6">
                               <div className="prose dark:prose-invert max-w-none prose-sm">
                                 {processedHtml ? (
-                                  <div
-                                    dangerouslySetInnerHTML={{
-                                      __html: processedHtml,
-                                    }}
-                                  />
+                                  <EmailViewer html={processedHtml} text={text} height={600} />
                                 ) : (
                                   <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">
                                     {text}
