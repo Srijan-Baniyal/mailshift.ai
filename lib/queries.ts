@@ -147,3 +147,16 @@ export const useGmailStats = () => {
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 };
+
+export function useDailyGmailStats() {
+  return useQuery({
+    queryKey: ["daily-gmail-stats"],
+    queryFn: async () => {
+      const response = await fetch("/api/mails/daily-stats");
+      if (!response.ok) {
+        throw new Error("Failed to fetch daily stats");
+      }
+      return response.json();
+    },
+  });
+}
