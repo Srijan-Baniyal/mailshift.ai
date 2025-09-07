@@ -14,32 +14,28 @@ import {
 } from "@/components/ui/sidebar";
 
 import {
-  Home,
-  Mail,
-  BarChart3,
-  Settings,
+  Inbox,
   User,
   LogOut,
-  RefreshCw,
-  Search,
   MessageSquare,
-  Calendar,
-  Star,
-  Clock,
-  FileText
 } from "lucide-react";
 
 import { useClerk } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 const menuItems = [
   {
-    title: "Email Overview",
+    title: "Main Dashboard",
     url: "/dashboard",
-    icon: Mail,
+    icon: Inbox,
     isActive: true,
   },
+  {
+    title:"AI Dashboard",
+    url: "/ai-dashboard",
+    icon: MessageSquare,
+    isActive: false,
+  }
 ];
 
 export function AppSidebar() {
@@ -50,7 +46,7 @@ export function AppSidebar() {
       <SidebarHeader className="border-b p-4">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
-            <Mail className="w-5 h-5 text-white" />
+            <Inbox className="w-5 h-5 text-white" />
           </div>
           <div>
             <h1 className="text-lg font-semibold">MailShift</h1>

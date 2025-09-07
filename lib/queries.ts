@@ -148,15 +148,123 @@ export const useGmailStats = () => {
   });
 };
 
-export function useDailyGmailStats() {
-  return useQuery({
-    queryKey: ["daily-gmail-stats"],
-    queryFn: async () => {
-      const response = await fetch("/api/mails/daily-stats");
-      if (!response.ok) {
-        throw new Error("Failed to fetch daily stats");
-      }
-      return response.json();
-    },
-  });
+// Thread-related types and functions
+export interface ThreadMessage {
+  id: string;
+  threadId: string;
+  subject: string;
+  from: string;
+  to: string;
+  date: string;
+  snippet: string;
+  labelIds: string[];
+  internalDate: string;
 }
+
+export interface EmailThread {
+  threadId: string;
+  subject: string;
+  cleanSubject: string;
+  snippet: string;
+  messageCount: number;
+  hasUnread: boolean;
+  latestDate: string;
+  latestInternalDate: string;
+  participants: string[];
+  latestFrom: string;
+  messages: ThreadMessage[];
+  summary: {
+    totalMessages: number;
+    unreadCount: number;
+    participants: number;
+    dateRange: {
+      latest: string;
+      oldest: string;
+    };
+  };
+}
+
+export interface ThreadsData {
+  success: boolean;
+  data: {
+    threads: EmailThread[];
+    totalThreads: number;
+    threadsWithMultipleMessages: number;
+    unreadThreads: number;
+  };
+  error?: string;
+}
+
+const fetchEmailThreads = async (): Promise<ThreadsData> => {
+  try {
+    const response = await apiClient.get('/mails/detail/threads?query=in:inbox&maxResults=20');
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting email threads:", error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return { 
+      success: false, 
+      data: { 
+        threads: [], 
+        totalThreads: 0, 
+        threadsWithMultipleMessages: 0, 
+        unreadThreads: 0 
+      },
+      error: error instanceof Error ? error.message : "Unknown error" 
+    };
+  }
+};
+
+export const useEmailThreads = () => {
+  return useQuery({
+    queryKey: ['email-threads'],
+    queryFn: fetchEmailThreads,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: 60000, // Refetch every minute
+  });
+};
+
+// Fetch thread messages for a specific threadId
+const fetchThreadMessages = async (threadId: string): Promise<ThreadsData> => {
+  try {
+    const response = await apiClient.get(`/mails/detail/threads?query=in:inbox&maxResults=10&threadId=${threadId}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting thread messages:", error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return { 
+      success: false, 
+      data: { 
+        threads: [], 
+        totalThreads: 0, 
+        threadsWithMultipleMessages: 0, 
+        unreadThreads: 0 
+      },
+      error: error instanceof Error ? error.message : "Unknown error" 
+    };
+  }
+};
+
+export const useThreadMessages = (threadId: string, enabled = true) => {
+  return useQuery({
+    queryKey: ['thread-messages', threadId],
+    queryFn: () => fetchThreadMessages(threadId),
+    enabled: enabled && !!threadId,
+    staleTime: 300000, // 5 minutes - thread messages don't change often
+  });
+};
+
+// Function to download attachment
+export const downloadAttachment = async (messageId: string, attachmentId: string): Promise<any> => {
+  try {
+    const response = await apiClient.get(`/mails/detail/attachments?messageId=${messageId}&attachmentId=${attachmentId}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Error downloading attachment:", error);
+    throw error;
+  }
+};

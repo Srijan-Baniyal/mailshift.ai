@@ -74,6 +74,40 @@ export function extractHeaders(message: any) {
   };
 }
 
+export interface EmailAttachment {
+  attachmentId: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
+export function extractAttachments(message: any): EmailAttachment[] {
+  const attachments: EmailAttachment[] = [];
+
+  const findAttachments = (part: any) => {
+    if (part.filename && part.body?.attachmentId) {
+      attachments.push({
+        attachmentId: part.body.attachmentId,
+        filename: part.filename,
+        mimeType: part.mimeType || 'application/octet-stream',
+        size: part.body.size || 0,
+      });
+    }
+
+    if (part.parts) {
+      for (const subPart of part.parts) {
+        findAttachments(subPart);
+      }
+    }
+  };
+
+  if (message.payload) {
+    findAttachments(message.payload);
+  }
+
+  return attachments;
+}
+
 // Server-side: Heavy lifting, preference-independent processing
 export function preprocessEmailHtml(html: string): string {
   const sanitizeConfig: sanitizeHtml.IOptions = {
