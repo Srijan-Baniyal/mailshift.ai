@@ -1,4 +1,5 @@
 import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
 
 export default function SignInLayout({
   children,
@@ -9,6 +10,7 @@ export default function SignInLayout({
     <>
       <Navigation />
         <div>{children}</div>
+      <Footer />
     </>
   );
 }
