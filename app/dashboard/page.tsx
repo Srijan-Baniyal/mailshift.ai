@@ -6,10 +6,17 @@ import {
   useGmailStats,
   useThreadMessages,
   useEmailThreads,
+  useSentThreads,
+  useTrashThreads,
+  useSpamThreads,
   EmailThread,
   downloadAttachment,
+  markAsRead,
+  markAsUnread,
+  trashOperation,
+  spamOperation,
 } from "@/lib/queries";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 import sanitizeHtml from "sanitize-html";
 import { Input } from "@/components/ui/input";
@@ -23,8 +30,17 @@ import {
   processEmailHtml,
 } from "@/lib/EmailUtils";
 import EmailViewer from "@/components/EmailViewer";
+import EmailComposer from "@/components/EmailComposer";
+import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
+import { Toaster, toast } from "sonner";
+import { PenTool as Compose, Mail, MailOpen, Trash2, AlertTriangle, RotateCcw } from "lucide-react";
 
-export default function Dashboard() {
+interface DashboardProps {
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
+}
+
+export default function Dashboard({ activeTab = "inbox", onTabChange }: DashboardProps = {}) {
   const { theme } = useTheme();
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
     null
@@ -32,6 +48,12 @@ export default function Dashboard() {
   const [shouldLoadImages, setShouldLoadImages] = useState(false);
   const [blockedImagesCount, setBlockedImagesCount] = useState(0);
   const [search, setSearch] = useState("");
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const autoMarkAsReadTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [autoMarkedAsRead, setAutoMarkedAsRead] = useState<Set<string>>(new Set());
+  const emailBodyRef = useRef<HTMLDivElement>(null);
+  const [isEmailBodyVisible, setIsEmailBodyVisible] = useState(false);
+  const [autoMarkTimerActive, setAutoMarkTimerActive] = useState(false);
   const {
     data: stats,
     isLoading: statsLoading,
@@ -41,21 +63,209 @@ export default function Dashboard() {
   const { data: selectedMessageData, isLoading: messageLoading } =
     useFullMessage(selectedMessageId || "", !!selectedMessageId);
 
-  // Use threads for the main inbox view to avoid duplicates
+  // Use threads for different views based on active tab
   const {
-    data: threadsData,
-    isLoading: threadsLoading,
-    refetch: refetchThreads,
+    data: inboxThreadsData,
+    isLoading: inboxThreadsLoading,
+    refetch: refetchInboxThreads,
   } = useEmailThreads();
+
+  const {
+    data: sentThreadsData,
+    isLoading: sentThreadsLoading,
+    refetch: refetchSentThreads,
+  } = useSentThreads(activeTab === "sent");
+
+  const {
+    data: trashThreadsData,
+    isLoading: trashThreadsLoading,
+    refetch: refetchTrashThreads,
+  } = useTrashThreads(activeTab === "trash");
+
+  const {
+    data: spamThreadsData,
+    isLoading: spamThreadsLoading,
+    refetch: refetchSpamThreads,
+  } = useSpamThreads(activeTab === "spam");
+
+  // Get current data based on active tab
+  const getCurrentThreadsData = () => {
+    switch (activeTab) {
+      case "sent":
+        return sentThreadsData;
+      case "trash":
+        return trashThreadsData;
+      case "spam":
+        return spamThreadsData;
+      case "ai":
+        // For AI dashboard, show empty data or handle separately
+        return { success: true, data: { threads: [], totalThreads: 0, threadsWithMultipleMessages: 0, unreadThreads: 0 } };
+      default:
+        return inboxThreadsData;
+    }
+  };
+
+  const getCurrentThreadsLoading = () => {
+    switch (activeTab) {
+      case "sent":
+        return sentThreadsLoading;
+      case "trash":
+        return trashThreadsLoading;
+      case "spam":
+        return spamThreadsLoading;
+      case "ai":
+        return false; // AI dashboard doesn't load threads
+      default:
+        return inboxThreadsLoading;
+    }
+  };
+
+  const threadsData = getCurrentThreadsData();
+  const threadsLoading = getCurrentThreadsLoading();
+
+  const refetchCurrentThreads = () => {
+    switch (activeTab) {
+      case "sent":
+        refetchSentThreads();
+        break;
+      case "trash":
+        refetchTrashThreads();
+        break;
+      case "spam":
+        refetchSpamThreads();
+        break;
+      case "ai":
+        // AI dashboard doesn't need to refetch threads
+        break;
+      default:
+        refetchInboxThreads();
+        break;
+    }
+  };
 
   const handleGetEmails = () => {
     setSelectedMessageId(null);
-    refetchThreads();
+    refetchCurrentThreads();
   };
 
   const handleGetFullMessage = (messageId: string) => {
     setSelectedMessageId(messageId);
   };
+
+  const handleMarkAsRead = async (threadId: string) => {
+    try {
+      await markAsRead({ threadId });
+      toast.success("Marked as read");
+      // Refresh data to reflect changes
+      refetchCurrentThreads();
+    } catch (error) {
+      console.error("Error marking as read:", error);
+      toast.error("Failed to mark as read");
+    }
+  };
+
+  const handleMarkAsUnread = async (threadId: string) => {
+    try {
+      await markAsUnread({ threadId });
+      toast.success("Marked as unread");
+      // Refresh data to reflect changes
+      refetchCurrentThreads();
+    } catch (error) {
+      console.error("Error marking as unread:", error);
+      toast.error("Failed to mark as unread");
+    }
+  };
+
+  const handleTrashOperation = async (threadId: string, action: 'move_to_trash' | 'restore_from_trash') => {
+    try {
+      await trashOperation({ threadId, action });
+      toast.success(action === 'move_to_trash' ? "Moved to trash" : "Restored from trash");
+      // Refresh both current view and related views
+      refetchCurrentThreads();
+      if (action === 'move_to_trash' && activeTab === 'inbox') {
+        refetchTrashThreads();
+      } else if (action === 'restore_from_trash' && activeTab === 'trash') {
+        refetchInboxThreads();
+      }
+    } catch (error) {
+      console.error("Error with trash operation:", error);
+      toast.error("Failed to perform trash operation");
+    }
+  };
+
+  const handleSpamOperation = async (threadId: string, action: 'mark_as_spam' | 'unmark_as_spam') => {
+    try {
+      await spamOperation({ threadId, action });
+      toast.success(action === 'mark_as_spam' ? "Marked as spam" : "Unmarked as spam");
+      // Refresh both current view and related views
+      refetchCurrentThreads();
+      if (action === 'mark_as_spam' && activeTab === 'inbox') {
+        refetchSpamThreads();
+      } else if (action === 'unmark_as_spam' && activeTab === 'spam') {
+        refetchInboxThreads();
+      }
+    } catch (error) {
+      console.error("Error with spam operation:", error);
+      toast.error("Failed to perform spam operation");
+    }
+  };
+
+  // Auto-mark as read functionality
+  const startAutoMarkAsReadTimer = (threadId: string, isUnread: boolean) => {
+    // Clear any existing timer
+    if (autoMarkAsReadTimerRef.current) {
+      clearTimeout(autoMarkAsReadTimerRef.current);
+    }
+
+    // Only start timer if the email is unread and hasn't been auto-marked yet
+    if (isUnread && !autoMarkedAsRead.has(threadId)) {
+      setAutoMarkTimerActive(true);
+      autoMarkAsReadTimerRef.current = setTimeout(async () => {
+        try {
+          await markAsRead({ threadId });
+          setAutoMarkedAsRead(prev => new Set([...prev, threadId]));
+          setAutoMarkTimerActive(false);
+          toast.success("Automatically marked as read", { duration: 2000 });
+          // Refresh data to reflect changes
+          refetchCurrentThreads();
+        } catch (error) {
+          console.error("Error auto-marking as read:", error);
+          setAutoMarkTimerActive(false);
+        }
+      }, 5000); // 5 seconds
+    }
+  };
+
+  const clearAutoMarkAsReadTimer = () => {
+    if (autoMarkAsReadTimerRef.current) {
+      clearTimeout(autoMarkAsReadTimerRef.current);
+      autoMarkAsReadTimerRef.current = null;
+    }
+    setAutoMarkTimerActive(false);
+  };
+
+  // Clear timer when component unmounts or selected message changes
+  useEffect(() => {
+    return () => {
+      clearAutoMarkAsReadTimer();
+    };
+  }, []);
+
+  // Force refetch when tab changes
+  useEffect(() => {
+    console.log('Active tab changed to:', activeTab);
+    console.log('Thread data availability:', {
+      inbox: !!inboxThreadsData,
+      sent: !!sentThreadsData,
+      trash: !!trashThreadsData,
+      spam: !!spamThreadsData
+    });
+    
+    if (activeTab !== "ai") {
+      refetchCurrentThreads();
+    }
+  }, [activeTab, inboxThreadsData, sentThreadsData, trashThreadsData, spamThreadsData]);
+
 
   // Use threads for the main inbox display
   const threadsDataSuccess = threadsData?.success ? threadsData.data : null;
@@ -90,6 +300,39 @@ export default function Dashboard() {
   // Check if this email is part of a conversation (more than 1 message in thread)
   const hasConversation = threadMessages.length > 1;
 
+  // Intersection Observer for email body visibility
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsEmailBodyVisible(entry.isIntersecting);
+      },
+      { threshold: 0.5 } // 50% of the email body needs to be visible
+    );
+
+    if (emailBodyRef.current) {
+      observer.observe(emailBodyRef.current);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [selectedMessage?.id]);
+
+  // Start auto-mark timer when a message is selected and viewed
+  useEffect(() => {
+    if (selectedMessage && selectedMessage.threadId && isEmailBodyVisible) {
+      const isUnread = selectedMessage.labelIds?.includes('UNREAD') || false;
+      startAutoMarkAsReadTimer(selectedMessage.threadId, isUnread);
+    } else {
+      // Clear timer if email body is not visible
+      clearAutoMarkAsReadTimer();
+    }
+
+    return () => {
+      clearAutoMarkAsReadTimer();
+    };
+  }, [selectedMessage?.id, selectedMessage?.threadId, isEmailBodyVisible]);
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -101,10 +344,30 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex items-center space-x-2">
+          <Dialog open={isComposerOpen} onOpenChange={setIsComposerOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+                <Compose className="w-4 h-4 mr-2" />
+                Compose Email
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogTitle className="sr-only">Compose Email</DialogTitle>
+              <EmailComposer 
+                onClose={() => setIsComposerOpen(false)}
+                onSent={() => {
+                  setIsComposerOpen(false);
+                  handleGetEmails(); // Refresh the email list
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+          
           <Button
             variant="outline"
             size="sm"
             className="relative overflow-hidden"
+            onClick={handleGetEmails}
           >
             <div
               className={`absolute inset-0 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950 ${
@@ -264,7 +527,10 @@ export default function Dashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <CardTitle className="text-2xl font-bold">
               <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">
-                Inbox
+                {activeTab === "sent" ? "Sent" : 
+                 activeTab === "trash" ? "Trash" : 
+                 activeTab === "spam" ? "Spam" : 
+                 activeTab === "ai" ? "AI Dashboard" : "Inbox"}
               </span>
               <Badge
                 variant="secondary"
@@ -339,19 +605,118 @@ export default function Dashboard() {
                       : thread.latestFrom;
 
                     return (
-                      <button
+                      <div
                         key={thread.threadId}
-                        onClick={() => {
-                          // Select the latest message in the thread
-                          const latestMessage = thread.messages[0]; // First message is latest due to sorting
-                          handleGetFullMessage(latestMessage.id);
-                        }}
-                        className={`w-full text-left p-4 rounded-xl transition-all duration-300 hover:shadow-md ${
+                        className={`group relative p-4 rounded-xl transition-all duration-300 hover:shadow-md ${
                           isActive
                             ? "bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 shadow-md border border-blue-200 dark:border-blue-800"
                             : "hover:bg-gradient-to-r hover:from-slate-50 hover:to-gray-50 dark:hover:from-slate-900/50 dark:hover:to-gray-900/50"
                         }`}
                       >
+                        {/* Action buttons that appear on hover */}
+                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex gap-1">
+                          {/* Read/Unread actions for inbox and spam */}
+                          {(activeTab === "inbox" || activeTab === "spam") && (
+                            thread.hasUnread ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMarkAsRead(thread.threadId);
+                                }}
+                                className="h-7 w-7 p-0 bg-green-100 hover:bg-green-200 dark:bg-green-900/30 dark:hover:bg-green-800/30"
+                                title="Mark as read"
+                              >
+                                <MailOpen className="h-3 w-3 text-green-700 dark:text-green-400" />
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMarkAsUnread(thread.threadId);
+                                }}
+                                className="h-7 w-7 p-0 bg-orange-100 hover:bg-orange-200 dark:bg-orange-900/30 dark:hover:bg-orange-800/30"
+                                title="Mark as unread"
+                              >
+                                <Mail className="h-3 w-3 text-orange-700 dark:text-orange-400" />
+                              </Button>
+                            )
+                          )}
+
+                          {/* Trash actions */}
+                          {activeTab === "inbox" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleTrashOperation(thread.threadId, 'move_to_trash');
+                              }}
+                              className="h-7 w-7 p-0 bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-800/30"
+                              title="Move to trash"
+                            >
+                              <Trash2 className="h-3 w-3 text-red-700 dark:text-red-400" />
+                            </Button>
+                          )}
+
+                          {activeTab === "trash" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleTrashOperation(thread.threadId, 'restore_from_trash');
+                              }}
+                              className="h-7 w-7 p-0 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/30 dark:hover:bg-blue-800/30"
+                              title="Restore from trash"
+                            >
+                              <RotateCcw className="h-3 w-3 text-blue-700 dark:text-blue-400" />
+                            </Button>
+                          )}
+
+                          {/* Spam actions */}
+                          {activeTab === "inbox" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSpamOperation(thread.threadId, 'mark_as_spam');
+                              }}
+                              className="h-7 w-7 p-0 bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/30 dark:hover:bg-yellow-800/30"
+                              title="Mark as spam"
+                            >
+                              <AlertTriangle className="h-3 w-3 text-yellow-700 dark:text-yellow-400" />
+                            </Button>
+                          )}
+
+                          {activeTab === "spam" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSpamOperation(thread.threadId, 'unmark_as_spam');
+                              }}
+                              className="h-7 w-7 p-0 bg-green-100 hover:bg-green-200 dark:bg-green-900/30 dark:hover:bg-green-800/30"
+                              title="Not spam"
+                            >
+                              <RotateCcw className="h-3 w-3 text-green-700 dark:text-green-400" />
+                            </Button>
+                          )}
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            // Select the latest message in the thread
+                            const latestMessage = thread.messages[0]; // First message is latest due to sorting
+                            handleGetFullMessage(latestMessage.id);
+                          }}
+                          className="w-full text-left"
+                        >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -410,7 +775,8 @@ export default function Dashboard() {
                             )}
                           </div>
                         </div>
-                      </button>
+                        </button>
+                      </div>
                     );
                   })}
 
@@ -507,10 +873,49 @@ export default function Dashboard() {
                       <div className="p-6 space-y-6">
                         {/* Email Header */}
                         <div className="space-y-6">
+                          {/* Auto-mark timer indicator */}
+                          {autoMarkTimerActive && selectedMessage.labelIds?.includes('UNREAD') && (
+                            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 rounded-xl p-3 border border-blue-200 dark:border-blue-800">
+                              <div className="flex items-center gap-3">
+                                <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
+                                <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                                  Will automatically mark as read in 5 seconds...
+                                </p>
+                              </div>
+                            </div>
+                          )}
+                          
                           <div className="text-center space-y-3">
-                            <h1 className="text-2xl font-bold leading-tight bg-gradient-to-r from-slate-800 to-gray-700 dark:from-slate-200 dark:to-gray-300 bg-clip-text text-transparent">
-                              {headers.subject || "(No Subject)"}
-                            </h1>
+                            <div className="flex items-center justify-between">
+                              <div className="flex-1">
+                                <h1 className="text-2xl font-bold leading-tight bg-gradient-to-r from-slate-800 to-gray-700 dark:from-slate-200 dark:to-gray-300 bg-clip-text text-transparent">
+                                  {headers.subject || "(No Subject)"}
+                                </h1>
+                              </div>
+                              <div className="flex gap-2">
+                                {selectedMessage.labelIds?.includes('UNREAD') ? (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => selectedMessage.threadId && handleMarkAsRead(selectedMessage.threadId)}
+                                    className="bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-800/30 border-green-200 dark:border-green-800"
+                                  >
+                                    <MailOpen className="h-4 w-4 mr-2 text-green-700 dark:text-green-400" />
+                                    Mark as Read
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => selectedMessage.threadId && handleMarkAsUnread(selectedMessage.threadId)}
+                                    className="bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/20 dark:hover:bg-orange-800/30 border-orange-200 dark:border-orange-800"
+                                  >
+                                    <Mail className="h-4 w-4 mr-2 text-orange-700 dark:text-orange-400" />
+                                    Mark as Unread
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
                           </div>
 
                           <div className="bg-gradient-to-br from-slate-50 to-gray-100 dark:from-slate-900 dark:to-gray-900 rounded-2xl p-6 space-y-4 border-0 shadow-sm">
@@ -615,9 +1020,12 @@ export default function Dashboard() {
                               📄 Message Content
                             </h3>
                           </div>
-                          <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-950 dark:to-gray-950 rounded-2xl overflow-hidden border-0 shadow-lg">
+                          <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-950 dark:to-gray-950 rounded-2xl overflow-hidden border-0 shadow-lg relative">
                             <div className="p-8">
-                              <div className="prose dark:prose-invert max-w-none prose-lg">
+                              <div 
+                                ref={emailBodyRef}
+                                className="prose dark:prose-invert max-w-none prose-lg"
+                              >
                                 {processedHtml ? (
                                   <EmailViewer
                                     html={processedHtml}
@@ -629,6 +1037,39 @@ export default function Dashboard() {
                                     {text}
                                   </pre>
                                 )}
+                              </div>
+                              
+                              {/* Floating Read/Unread Toggle Button */}
+                              <div className="absolute bottom-4 right-4 z-10 opacity-80 hover:opacity-100 transition-opacity duration-200">
+                                <div className="group">
+                                  {selectedMessage.labelIds?.includes('UNREAD') ? (
+                                    <Button
+                                      onClick={() => {
+                                        clearAutoMarkAsReadTimer(); // Clear auto-timer if user manually marks
+                                        selectedMessage.threadId && handleMarkAsRead(selectedMessage.threadId);
+                                      }}
+                                      className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 backdrop-blur-sm border border-green-400/30 hover:scale-105"
+                                      size="sm"
+                                      title={autoMarkTimerActive ? "Will auto-mark in 5s, or click to mark now" : "Mark this email as read"}
+                                    >
+                                      <MailOpen className="h-4 w-4 mr-2" />
+                                      Mark as Read
+                                      {autoMarkTimerActive && (
+                                        <div className="ml-2 w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                                      )}
+                                    </Button>
+                                  ) : (
+                                    <Button
+                                      onClick={() => selectedMessage.threadId && handleMarkAsUnread(selectedMessage.threadId)}
+                                      className="bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 backdrop-blur-sm border border-orange-400/30 hover:scale-105"
+                                      size="sm"
+                                      title="Mark this email as unread"
+                                    >
+                                      <Mail className="h-4 w-4 mr-2" />
+                                      Mark as Unread
+                                    </Button>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -872,6 +1313,9 @@ export default function Dashboard() {
           </div>
         </CardContent>
       </Card>
+      
+      {/* Toast Notifications */}
+      <Toaster position="bottom-right" richColors />
     </div>
   );
 }

@@ -177,4 +177,160 @@ export const gmailApi = {
       return response.data;
     });
   },
+
+  async modifyMessageLabels(messageId: string, addLabelIds: string[] = [], removeLabelIds: string[] = []) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.post(`/users/me/messages/${messageId}/modify`, {
+        addLabelIds,
+        removeLabelIds
+      });
+      return response.data;
+    });
+  },
+
+  async modifyThreadLabels(threadId: string, addLabelIds: string[] = [], removeLabelIds: string[] = []) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.post(`/users/me/threads/${threadId}/modify`, {
+        addLabelIds,
+        removeLabelIds
+      });
+      return response.data;
+    });
+  },
+
+  async markAsRead(messageIds: string[]) {
+    const results = await Promise.all(
+      messageIds.map(messageId =>
+        this.modifyMessageLabels(messageId, [], ['UNREAD'])
+      )
+    );
+    return results;
+  },
+
+  async markAsUnread(messageIds: string[]) {
+    const results = await Promise.all(
+      messageIds.map(messageId =>
+        this.modifyMessageLabels(messageId, ['UNREAD'], [])
+      )
+    );
+    return results;
+  },
+
+  async markThreadAsRead(threadId: string) {
+    return this.modifyThreadLabels(threadId, [], ['UNREAD']);
+  },
+
+  async markThreadAsUnread(threadId: string) {
+    return this.modifyThreadLabels(threadId, ['UNREAD'], []);
+  },
+
+  // Trash operations
+  async moveToTrash(messageIds: string[]) {
+    const results = await Promise.all(
+      messageIds.map(messageId =>
+        this.modifyMessageLabels(messageId, ['TRASH'], ['INBOX'])
+      )
+    );
+    return results;
+  },
+
+  async moveThreadToTrash(threadId: string) {
+    return this.modifyThreadLabels(threadId, ['TRASH'], ['INBOX']);
+  },
+
+  async restoreFromTrash(messageIds: string[]) {
+    const results = await Promise.all(
+      messageIds.map(messageId =>
+        this.modifyMessageLabels(messageId, ['INBOX'], ['TRASH'])
+      )
+    );
+    return results;
+  },
+
+  async restoreThreadFromTrash(threadId: string) {
+    return this.modifyThreadLabels(threadId, ['INBOX'], ['TRASH']);
+  },
+
+  // Spam operations
+  async markAsSpam(messageIds: string[]) {
+    const results = await Promise.all(
+      messageIds.map(messageId =>
+        this.modifyMessageLabels(messageId, ['SPAM'], ['INBOX'])
+      )
+    );
+    return results;
+  },
+
+  async markThreadAsSpam(threadId: string) {
+    return this.modifyThreadLabels(threadId, ['SPAM'], ['INBOX']);
+  },
+
+  async unmarkAsSpam(messageIds: string[]) {
+    const results = await Promise.all(
+      messageIds.map(messageId =>
+        this.modifyMessageLabels(messageId, ['INBOX'], ['SPAM'])
+      )
+    );
+    return results;
+  },
+
+  async unmarkThreadAsSpam(threadId: string) {
+    return this.modifyThreadLabels(threadId, ['INBOX'], ['SPAM']);
+  },
+
+  // Get sent emails
+  async getSentMessages(maxResults = 10) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(`/users/me/messages?maxResults=${maxResults}&q=in:sent`);
+      return response.data;
+    });
+  },
+
+  // Get trash emails
+  async getTrashMessages(maxResults = 10) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(`/users/me/messages?maxResults=${maxResults}&q=in:trash`);
+      return response.data;
+    });
+  },
+
+  // Get spam emails
+  async getSpamMessages(maxResults = 10) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(`/users/me/messages?maxResults=${maxResults}&q=in:spam`);
+      return response.data;
+    });
+  },
+
+  // Get sent threads
+  async getSentThreads(maxResults = 20) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:sent`);
+      return response.data;
+    });
+  },
+
+  // Get trash threads
+  async getTrashThreads(maxResults = 20) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:trash`);
+      return response.data;
+    });
+  },
+
+  // Get spam threads
+  async getSpamThreads(maxResults = 20) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:spam`);
+      return response.data;
+    });
+  },
 };

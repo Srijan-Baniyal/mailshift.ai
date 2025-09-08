@@ -4,6 +4,7 @@ import { NotSignedUp } from "@/components/NotSignedUp";
 import { useAuth } from "@clerk/nextjs";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { useState, cloneElement, isValidElement } from "react";
 
 export default function DashboardLayout({
   children,
@@ -11,6 +12,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { isSignedIn, isLoaded } = useAuth();
+  const [activeTab, setActiveTab] = useState("inbox");
 
   // Show loading state while authentication is being checked
   if (!isLoaded) {
@@ -30,7 +32,7 @@ export default function DashboardLayout({
   return (
     <SidebarProvider>
       <div className="flex h-screen w-full">
-        <AppSidebar />
+        <AppSidebar activeTab={activeTab} onTabChange={setActiveTab} />
         <SidebarInset className="flex-1">
           <div className="flex flex-col h-full">
             {/* Header */}
@@ -49,7 +51,12 @@ export default function DashboardLayout({
             
             {/* Main Content */}
             <main className="flex-1 overflow-auto p-6">
-              {children}
+              {isValidElement(children) 
+                ? cloneElement(children as React.ReactElement<any>, { 
+                    activeTab, 
+                    onTabChange: setActiveTab 
+                  })
+                : children}
             </main>
           </div>
         </SidebarInset>

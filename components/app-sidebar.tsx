@@ -18,27 +18,66 @@ import {
   User,
   LogOut,
   MessageSquare,
+  Send,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 
 import { useClerk } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 
-const menuItems = [
+interface MenuItem {
+  title: string;
+  url: string;
+  icon: any;
+  isActive: boolean;
+  key: string;
+}
+
+const menuItems: MenuItem[] = [
   {
-    title: "Main Dashboard",
+    title: "Inbox",
     url: "/dashboard",
     icon: Inbox,
     isActive: true,
+    key: "inbox",
+  },
+  {
+    title: "Sent",
+    url: "/dashboard",
+    icon: Send,
+    isActive: false,
+    key: "sent",
+  },
+  {
+    title: "Trash",
+    url: "/dashboard",
+    icon: Trash2,
+    isActive: false,
+    key: "trash",
+  },
+  {
+    title: "Spam",
+    url: "/dashboard",
+    icon: AlertTriangle,
+    isActive: false,
+    key: "spam",
   },
   {
     title:"AI Dashboard",
-    url: "/ai-dashboard",
+    url: "/dashboard",
     icon: MessageSquare,
     isActive: false,
+    key: "ai",
   }
 ];
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
+}
+
+export function AppSidebar({ activeTab = "inbox", onTabChange }: AppSidebarProps) {
   const clerk = useClerk();
 
   return (
@@ -62,8 +101,14 @@ export function AppSidebar() {
             <SidebarMenu>
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={item.isActive}>
-                    <button className="flex items-center space-x-2 w-full">
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={item.key === activeTab}
+                  >
+                    <button 
+                      className="flex items-center space-x-2 w-full"
+                      onClick={() => onTabChange?.(item.key)}
+                    >
                       <item.icon className="w-4 h-4" />
                       <span>{item.title}</span>
                     </button>

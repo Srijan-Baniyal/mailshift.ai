@@ -268,3 +268,161 @@ export const downloadAttachment = async (messageId: string, attachmentId: string
     throw error;
   }
 };
+
+// Functions for marking emails as read/unread
+export interface MarkEmailOptions {
+  messageIds?: string[];
+  threadId?: string;
+}
+
+export const markAsRead = async (options: MarkEmailOptions): Promise<any> => {
+  try {
+    const response = await apiClient.post('/mails/mark-read', options);
+    return response.data;
+  } catch (error: any) {
+    console.error("Error marking as read:", error);
+    throw error;
+  }
+};
+
+export const markAsUnread = async (options: MarkEmailOptions): Promise<any> => {
+  try {
+    const response = await apiClient.post('/mails/mark-unread', options);
+    return response.data;
+  } catch (error: any) {
+    console.error("Error marking as unread:", error);
+    throw error;
+  }
+};
+
+// Trash operations
+export interface TrashOptions {
+  messageIds?: string[];
+  threadId?: string;
+  action: 'move_to_trash' | 'restore_from_trash';
+}
+
+export const trashOperation = async (options: TrashOptions): Promise<any> => {
+  try {
+    const response = await apiClient.post('/mails/trash', options);
+    return response.data;
+  } catch (error: any) {
+    console.error("Error with trash operation:", error);
+    throw error;
+  }
+};
+
+// Spam operations
+export interface SpamOptions {
+  messageIds?: string[];
+  threadId?: string;
+  action: 'mark_as_spam' | 'unmark_as_spam';
+}
+
+export const spamOperation = async (options: SpamOptions): Promise<any> => {
+  try {
+    const response = await apiClient.post('/mails/spam', options);
+    return response.data;
+  } catch (error: any) {
+    console.error("Error with spam operation:", error);
+    throw error;
+  }
+};
+
+// Fetch functions for different email types
+const fetchSentThreads = async (): Promise<ThreadsData> => {
+  try {
+    const response = await apiClient.get('/mails/sent?maxResults=20');
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting sent threads:", error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return { 
+      success: false, 
+      data: { 
+        threads: [], 
+        totalThreads: 0, 
+        threadsWithMultipleMessages: 0, 
+        unreadThreads: 0 
+      },
+      error: error instanceof Error ? error.message : "Unknown error" 
+    };
+  }
+};
+
+const fetchTrashThreads = async (): Promise<ThreadsData> => {
+  try {
+    const response = await apiClient.get('/mails/trash?maxResults=20');
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting trash threads:", error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return { 
+      success: false, 
+      data: { 
+        threads: [], 
+        totalThreads: 0, 
+        threadsWithMultipleMessages: 0, 
+        unreadThreads: 0 
+      },
+      error: error instanceof Error ? error.message : "Unknown error" 
+    };
+  }
+};
+
+const fetchSpamThreads = async (): Promise<ThreadsData> => {
+  try {
+    const response = await apiClient.get('/mails/spam?maxResults=20');
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting spam threads:", error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return { 
+      success: false, 
+      data: { 
+        threads: [], 
+        totalThreads: 0, 
+        threadsWithMultipleMessages: 0, 
+        unreadThreads: 0 
+      },
+      error: error instanceof Error ? error.message : "Unknown error" 
+    };
+  }
+};
+
+// React Query hooks for new functionality
+export const useSentThreads = (enabled = true) => {
+  return useQuery({
+    queryKey: ['sent-threads'],
+    queryFn: fetchSentThreads,
+    enabled: enabled,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: enabled ? 60000 : false, // Only refetch when enabled
+  });
+};
+
+export const useTrashThreads = (enabled = true) => {
+  return useQuery({
+    queryKey: ['trash-threads'],
+    queryFn: fetchTrashThreads,
+    enabled: enabled,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: enabled ? 60000 : false, // Only refetch when enabled
+  });
+};
+
+export const useSpamThreads = (enabled = true) => {
+  return useQuery({
+    queryKey: ['spam-threads'],
+    queryFn: fetchSpamThreads,
+    enabled: enabled,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: enabled ? 60000 : false, // Only refetch when enabled
+  });
+};
