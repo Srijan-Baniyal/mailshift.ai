@@ -32,6 +32,16 @@ import {
   AlertTriangle,
   RotateCcw,
   XCircle,
+  Inbox,
+  MessageSquare,
+  User,
+  Calendar,
+  Paperclip,
+  Image,
+  Eye,
+  FileText,
+  Hash,
+  ChevronRight,
 } from "lucide-react";
 
 interface EmailDashboardProps {
@@ -246,12 +256,10 @@ export default function EmailDashboard({
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <CardTitle className="text-2xl font-bold">
-              <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">
-                {title}
-              </span>
+              {title}
               <Badge
                 variant="secondary"
-                className="ml-3 bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-900 dark:to-purple-900 text-blue-700 dark:text-blue-300 border-0"
+                className="ml-3"
               >
                 {filteredThreads.length} /{" "}
                 {threadsDataSuccess?.totalThreads || 0}
@@ -261,10 +269,10 @@ export default function EmailDashboard({
             <div className="flex items-center gap-2">
               <div className="relative flex-1 sm:w-80">
                 <Input
-                  placeholder="🔍 Search conversations..."
+                  placeholder="Search conversations..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-4 bg-gradient-to-r from-slate-50 to-gray-100 dark:from-slate-900 dark:to-gray-900 border-0 focus:ring-2 focus:ring-purple-200 dark:focus:ring-purple-800 placeholder:text-muted-foreground/70"
+                  className="pl-10"
                 />
               </div>
               <Button
@@ -272,16 +280,8 @@ export default function EmailDashboard({
                 disabled={threadsLoading}
                 variant="outline"
                 size="sm"
-                className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950 border-0 hover:shadow-md transition-all"
               >
-                <div
-                  className={`absolute inset-0 bg-gradient-to-r from-blue-200 to-purple-200 dark:from-blue-800 dark:to-purple-800 ${
-                    threadsLoading ? "animate-pulse" : "opacity-0"
-                  }`}
-                ></div>
-                <span className="relative z-10">
-                  {threadsLoading ? "Refreshing..." : "Refresh"}
-                </span>
+                {threadsLoading ? "Refreshing..." : "Refresh"}
               </Button>
             </div>
           </div>
@@ -297,15 +297,15 @@ export default function EmailDashboard({
                       {[...Array(5)].map((_, i) => (
                         <div
                           key={i}
-                          className="p-4 rounded-xl bg-gradient-to-r from-slate-50 to-gray-100 dark:from-slate-900 dark:to-gray-900 animate-pulse"
+                          className="p-4 rounded-xl bg-muted animate-pulse"
                         >
                           <div className="space-y-3">
                             <div className="flex items-center justify-between">
-                              <div className="h-4 bg-gradient-to-r from-slate-200 to-gray-300 dark:from-slate-700 dark:to-gray-600 rounded-full w-32"></div>
-                              <div className="h-3 bg-gradient-to-r from-slate-200 to-gray-300 dark:from-slate-700 dark:to-gray-600 rounded-full w-16"></div>
+                              <div className="h-4 bg-muted-foreground/20 rounded-full w-32"></div>
+                              <div className="h-3 bg-muted-foreground/20 rounded-full w-16"></div>
                             </div>
-                            <div className="h-5 bg-gradient-to-r from-slate-200 to-gray-300 dark:from-slate-700 dark:to-gray-600 rounded-full w-3/4"></div>
-                            <div className="h-3 bg-gradient-to-r from-slate-200 to-gray-300 dark:from-slate-700 dark:to-gray-600 rounded-full w-full"></div>
+                            <div className="h-5 bg-muted-foreground/20 rounded-full w-3/4"></div>
+                            <div className="h-3 bg-muted-foreground/20 rounded-full w-full"></div>
                           </div>
                         </div>
                       ))}
@@ -330,34 +330,34 @@ export default function EmailDashboard({
                             : "border-border hover:bg-accent/50"
                         }`}
                       >
-                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex gap-1">
+                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-1 bg-background p-1 rounded-md border">
                           {/* Read/Unread actions for inbox and spam */}
                           {(activeTab === "inbox" || activeTab === "spam") &&
                             (thread.hasUnread ? (
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleMarkAsRead(thread.threadId);
                                 }}
-                                className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900/30"
+                                className="h-7 w-7"
                                 title="Mark as read"
                               >
-                                <MailOpen className="h-4 w-4 text-green-600" />
+                                <MailOpen className="h-4 w-4" />
                               </Button>
                             ) : (
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleMarkAsUnread(thread.threadId);
                                 }}
-                                className="h-8 w-8 p-0 hover:bg-orange-100 dark:hover:bg-orange-900/30"
+                                className="h-7 w-7"
                                 title="Mark as unread"
                               >
-                                <Mail className="h-4 w-4 text-orange-600" />
+                                <Mail className="h-4 w-4" />
                               </Button>
                             ))}
 
@@ -365,7 +365,7 @@ export default function EmailDashboard({
                           {activeTab === "inbox" && (
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="icon"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleTrashOperation(
@@ -373,10 +373,10 @@ export default function EmailDashboard({
                                   "move_to_trash"
                                 );
                               }}
-                              className="h-8 w-8 p-0 hover:bg-red-100 dark:hover:bg-red-900/30"
+                              className="h-7 w-7"
                               title="Move to trash"
                             >
-                              <Trash2 className="h-4 w-4 text-red-600" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           )}
 
@@ -384,7 +384,7 @@ export default function EmailDashboard({
                             <>
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleTrashOperation(
@@ -392,14 +392,14 @@ export default function EmailDashboard({
                                     "restore_from_trash"
                                   );
                                 }}
-                                className="h-8 w-8 p-0 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                                className="h-7 w-7"
                                 title="Restore from trash"
                               >
-                                <RotateCcw className="h-4 w-4 text-blue-600" />
+                                <RotateCcw className="h-4 w-4" />
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (confirm("Are you sure you want to permanently delete this email? This action cannot be undone.")) {
@@ -409,10 +409,10 @@ export default function EmailDashboard({
                                     );
                                   }
                                 }}
-                                className="h-8 w-8 p-0 hover:bg-red-100 dark:hover:bg-red-900/30"
+                                className="h-7 w-7"
                                 title="Permanently delete"
                               >
-                                <XCircle className="h-4 w-4 text-red-600" />
+                                <XCircle className="h-4 w-4" />
                               </Button>
                             </>
                           )}
@@ -421,7 +421,7 @@ export default function EmailDashboard({
                           {activeTab === "inbox" && (
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="icon"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleSpamOperation(
@@ -429,17 +429,17 @@ export default function EmailDashboard({
                                   "mark_as_spam"
                                 );
                               }}
-                              className="h-8 w-8 p-0 hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
+                              className="h-7 w-7"
                               title="Mark as spam"
                             >
-                              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                              <AlertTriangle className="h-4 w-4" />
                             </Button>
                           )}
 
                           {activeTab === "spam" && (
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="icon"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleSpamOperation(
@@ -447,10 +447,10 @@ export default function EmailDashboard({
                                   "unmark_as_spam"
                                 );
                               }}
-                              className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900/30"
+                              className="h-7 w-7"
                               title="Not spam"
                             >
-                              <RotateCcw className="h-4 w-4 text-green-600" />
+                              <RotateCcw className="h-4 w-4" />
                             </Button>
                           )}
                         </div>
@@ -529,7 +529,7 @@ export default function EmailDashboard({
                   {filteredThreads.length === 0 && !threadsLoading && (
                     <div className="text-center py-16 space-y-4">
                       <div className="w-24 h-24 mx-auto bg-accent rounded-full flex items-center justify-center">
-                        <div className="text-3xl">📭</div>
+                        <Inbox className="w-12 h-12 text-muted-foreground" />
                       </div>
                       <div className="space-y-2">
                         <h3 className="text-lg font-semibold text-foreground">
@@ -553,7 +553,7 @@ export default function EmailDashboard({
                 <div className="h-[600px] flex items-center justify-center p-8">
                   <div className="text-center space-y-6">
                     <div className="w-24 h-24 mx-auto bg-accent rounded-full flex items-center justify-center">
-                      <div className="text-4xl">💬</div>
+                      <MessageSquare className="w-12 h-12 text-muted-foreground" />
                     </div>
                     <div className="space-y-3">
                       <h3 className="text-xl font-semibold text-foreground">
@@ -673,7 +673,7 @@ export default function EmailDashboard({
                             <div className="border rounded-lg p-4 space-y-4 border-border">
                               <div className="space-y-2">
                                 <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                  👤 From
+                                  From
                                 </div>
                                 <p className="font-medium text-foreground">
                                   {headers.from}
@@ -683,7 +683,7 @@ export default function EmailDashboard({
                               {headers.to && (
                                 <div className="space-y-2">
                                   <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                    📧 To
+                                    To
                                   </div>
                                   <p className="text-muted-foreground truncate">
                                     {headers.to}
@@ -693,7 +693,7 @@ export default function EmailDashboard({
 
                               <div className="space-y-2">
                                 <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                  📅 Received
+                                  Received
                                 </div>
                                 <p className="text-sm font-medium text-muted-foreground">
                                   {headers.date
@@ -717,7 +717,7 @@ export default function EmailDashboard({
                                 <div className="pt-3 border-t border-border">
                                   <div className="space-y-2">
                                     <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                      💬 Thread
+                                      Thread
                                     </div>
                                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary">
                                       <span className="text-sm font-medium text-foreground">
@@ -737,7 +737,7 @@ export default function EmailDashboard({
                           <div className="bg-amber-50 dark:bg-amber-950/20 rounded-lg p-5 border border-amber-200 dark:border-amber-800">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-4">
-                                <div className="text-2xl">🖼️</div>
+                                <Image className="w-6 h-6 text-muted-foreground" />
                                 <div className="space-y-1">
                                   <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">
                                     Privacy Shield Active
@@ -757,8 +757,8 @@ export default function EmailDashboard({
                                 className="border-0 text-amber-700 dark:text-amber-300 hover:shadow-md transition-all"
                               >
                                 {shouldLoadImages
-                                  ? "🔒 Block Images"
-                                  : "🔓 Load Images"}
+                                  ? "Block Images"
+                                  : "Load Images"}
                               </Button>
                             </div>
                           </div>
@@ -768,7 +768,7 @@ export default function EmailDashboard({
                         <div className="space-y-4">
                           <div className="text-center">
                             <h3 className="text-lg font-semibold text-foreground">
-                              📄 Message Content
+                              Message Content
                             </h3>
                           </div>
                           <div className="border rounded-lg overflow-hidden border-border">
@@ -849,12 +849,12 @@ export default function EmailDashboard({
                               <div className="space-y-4">
                                 <div className="text-center">
                                   <h3 className="text-lg font-semibold text-foreground">
-                                    📎 Attachments
+                                    Attachments
                                   </h3>
                                 </div>
                                 <div className="border rounded-lg p-6 text-center border-border">
                                   <div className="space-y-3">
-                                    <div className="text-4xl">📄</div>
+                                    <FileText className="w-12 h-12 text-muted-foreground" />
                                     <p className="text-sm text-muted-foreground">
                                       No attachments found
                                     </p>
@@ -868,7 +868,7 @@ export default function EmailDashboard({
                             <div className="space-y-4">
                               <div className="text-center">
                                 <h3 className="text-lg font-semibold text-foreground">
-                                  📎 Attachments ({attachments.length})
+                                  Attachments ({attachments.length})
                                 </h3>
                               </div>
                               <div className="border rounded-lg p-6 border-border">
@@ -880,7 +880,7 @@ export default function EmailDashboard({
                                     >
                                       <div className="flex items-center gap-4">
                                         <div className="w-12 h-12 bg-secondary rounded-lg flex items-center justify-center">
-                                          <span className="text-xl">📄</span>
+                                          <FileText className="w-6 h-6" />
                                         </div>
                                         <div className="space-y-1">
                                           <p className="text-sm font-semibold text-foreground">
@@ -965,7 +965,7 @@ export default function EmailDashboard({
                           <div className="space-y-6 mt-8 pt-8 border-t border-border">
                             <div className="text-center">
                               <h3 className="text-xl font-bold text-foreground">
-                                💬 Conversation Thread
+                                Conversation Thread
                               </h3>
                               <p className="text-sm text-muted-foreground mt-1">
                                 {threadMessages.length} messages in this
@@ -1031,7 +1031,7 @@ export default function EmailDashboard({
                                         <div className="flex items-center gap-2">
                                           {isCurrentMessage && (
                                             <Badge className="text-xs bg-primary text-primary-foreground border-0">
-                                              📍 Current
+                                              Current
                                             </Badge>
                                           )}
                                           {isUnread && (
@@ -1060,7 +1060,7 @@ export default function EmailDashboard({
                                           }
                                           className="text-xs h-7 hover:shadow-md transition-shadow"
                                         >
-                                          👁️ View Message
+                                          View Message
                                         </Button>
                                       )}
                                     </div>
