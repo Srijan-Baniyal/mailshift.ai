@@ -178,6 +178,14 @@ export const gmailApi = {
     });
   },
 
+  async getThreadMessages(threadId: string) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(`/users/me/threads/${threadId}`);
+      return response.data;
+    });
+  },
+
   async modifyMessageLabels(messageId: string, addLabelIds: string[] = [], removeLabelIds: string[] = []) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
@@ -226,31 +234,94 @@ export const gmailApi = {
     return this.modifyThreadLabels(threadId, ['UNREAD'], []);
   },
 
-  // Trash operations
+  // Trash operations using Gmail API endpoints
   async moveToTrash(messageIds: string[]) {
-    const results = await Promise.all(
-      messageIds.map(messageId =>
-        this.modifyMessageLabels(messageId, ['TRASH'], ['INBOX'])
-      )
-    );
-    return results;
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const results = await Promise.all(
+        messageIds.map(async messageId => {
+          const response = await client.post(`/users/me/messages/${messageId}/trash`);
+          return response.data;
+        })
+      );
+      return results;
+    });
   },
 
   async moveThreadToTrash(threadId: string) {
-    return this.modifyThreadLabels(threadId, ['TRASH'], ['INBOX']);
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      // Get all message IDs in the thread first
+      const threadResponse = await client.get(`/users/me/threads/${threadId}`);
+      const messageIds = threadResponse.data.messages.map((msg: any) => msg.id);
+      
+      // Trash all messages in the thread
+      const results = await Promise.all(
+        messageIds.map(async (messageId: string) => {
+          const response = await client.post(`/users/me/messages/${messageId}/trash`);
+          return response.data;
+        })
+      );
+      return results;
+    });
   },
 
   async restoreFromTrash(messageIds: string[]) {
-    const results = await Promise.all(
-      messageIds.map(messageId =>
-        this.modifyMessageLabels(messageId, ['INBOX'], ['TRASH'])
-      )
-    );
-    return results;
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const results = await Promise.all(
+        messageIds.map(async messageId => {
+          const response = await client.post(`/users/me/messages/${messageId}/untrash`);
+          return response.data;
+        })
+      );
+      return results;
+    });
   },
 
   async restoreThreadFromTrash(threadId: string) {
-    return this.modifyThreadLabels(threadId, ['INBOX'], ['TRASH']);
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      // Get all message IDs in the thread first
+      const threadResponse = await client.get(`/users/me/threads/${threadId}`);
+      const messageIds = threadResponse.data.messages.map((msg: any) => msg.id);
+      
+      // Untrash all messages in the thread
+      const results = await Promise.all(
+        messageIds.map(async (messageId: string) => {
+          const response = await client.post(`/users/me/messages/${messageId}/untrash`);
+          return response.data;
+        })
+      );
+      return results;
+    });
+  },
+
+  // Permanent delete operations
+  async permanentDeleteMessage(messageId: string) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.delete(`/users/me/messages/${messageId}`);
+      return response.data;
+    });
+  },
+
+  async permanentDeleteThread(threadId: string) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      // Get all message IDs in the thread first
+      const threadResponse = await client.get(`/users/me/threads/${threadId}`);
+      const messageIds = threadResponse.data.messages.map((msg: any) => msg.id);
+      
+      // Permanently delete all messages in the thread
+      const results = await Promise.all(
+        messageIds.map(async (messageId: string) => {
+          const response = await client.delete(`/users/me/messages/${messageId}`);
+          return response.data;
+        })
+      );
+      return results;
+    });
   },
 
   // Spam operations
@@ -311,7 +382,8 @@ export const gmailApi = {
   async getSentThreads(maxResults = 20) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:sent`);
+      // Use labelIds parameter to filter by SENT label
+      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&labelIds=SENT`);
       return response.data;
     });
   },
@@ -320,8 +392,32 @@ export const gmailApi = {
   async getTrashThreads(maxResults = 20) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:trash`);
-      return response.data;
+      
+      try {
+        console.log("Fetching trash threads...");
+        // Use threads endpoint with proper query to get trash items
+        const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:trash&includeSpamTrash=true`);
+        console.log("Raw trash threads response:", {
+          hasThreads: !!response.data.threads,
+          threadCount: response.data.threads?.length || 0,
+          resultSizeEstimate: response.data.resultSizeEstimate
+        });
+        
+        return response.data;
+        
+      } catch (error) {
+        console.error("Error fetching trash threads:", error);
+        
+        try {
+          // Fallback: Use labelIds approach
+          const response = await client.get(`/users/me/threads?maxResults=${maxResults}&labelIds=TRASH&includeSpamTrash=true`);
+          console.log("Fallback trash threads response:", response.data);
+          return response.data;
+        } catch (fallbackError) {
+          console.error("All trash thread fetching methods failed:", fallbackError);
+          return { threads: [], resultSizeEstimate: 0 };
+        }
+      }
     });
   },
 
@@ -329,8 +425,32 @@ export const gmailApi = {
   async getSpamThreads(maxResults = 20) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:spam`);
-      return response.data;
+      
+      try {
+        console.log("Fetching spam threads...");
+        // Use threads endpoint with proper query to get spam items
+        const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:spam&includeSpamTrash=true`);
+        console.log("Raw spam threads response:", {
+          hasThreads: !!response.data.threads,
+          threadCount: response.data.threads?.length || 0,
+          resultSizeEstimate: response.data.resultSizeEstimate
+        });
+        
+        return response.data;
+        
+      } catch (error) {
+        console.error("Error fetching spam threads:", error);
+        
+        try {
+          // Fallback: Use labelIds approach
+          const response = await client.get(`/users/me/threads?maxResults=${maxResults}&labelIds=SPAM&includeSpamTrash=true`);
+          console.log("Fallback spam threads response:", response.data);
+          return response.data;
+        } catch (fallbackError) {
+          console.error("All spam thread fetching methods failed:", fallbackError);
+          return { threads: [], resultSizeEstimate: 0 };
+        }
+      }
     });
   },
 };

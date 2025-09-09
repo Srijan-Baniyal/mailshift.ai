@@ -299,7 +299,7 @@ export const markAsUnread = async (options: MarkEmailOptions): Promise<any> => {
 export interface TrashOptions {
   messageIds?: string[];
   threadId?: string;
-  action: 'move_to_trash' | 'restore_from_trash';
+  action: 'move_to_trash' | 'restore_from_trash' | 'permanent_delete';
 }
 
 export const trashOperation = async (options: TrashOptions): Promise<any> => {
@@ -396,6 +396,28 @@ const fetchSpamThreads = async (): Promise<ThreadsData> => {
   }
 };
 
+const fetchDraftThreads = async (): Promise<ThreadsData> => {
+  try {
+    const response = await apiClient.get('/mails/detail/threads?query=in:draft&maxResults=20');
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting draft threads:", error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return { 
+      success: false, 
+      data: { 
+        threads: [], 
+        totalThreads: 0, 
+        threadsWithMultipleMessages: 0, 
+        unreadThreads: 0 
+      },
+      error: error instanceof Error ? error.message : "Unknown error" 
+    };
+  }
+};
+
 // React Query hooks for new functionality
 export const useSentThreads = (enabled = true) => {
   return useQuery({
@@ -421,6 +443,16 @@ export const useSpamThreads = (enabled = true) => {
   return useQuery({
     queryKey: ['spam-threads'],
     queryFn: fetchSpamThreads,
+    enabled: enabled,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: enabled ? 60000 : false, // Only refetch when enabled
+  });
+};
+
+export const useDraftThreads = (enabled = true) => {
+  return useQuery({
+    queryKey: ['draft-threads'],
+    queryFn: fetchDraftThreads,
     enabled: enabled,
     staleTime: 30000, // 30 seconds
     refetchInterval: enabled ? 60000 : false, // Only refetch when enabled
