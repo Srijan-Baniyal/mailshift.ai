@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TrendingDown, AlertTriangle, Clock } from "lucide-react";
-import { HoverBorderGradient } from "./ui/hover-border-gradient";
+import { TrendingDown, AlertTriangle, Clock, ChevronRight } from "lucide-react";
 
 export default function ProblemComponent() {
   const [isVisible, setIsVisible] = useState(false);
@@ -23,206 +22,130 @@ export default function ProblemComponent() {
   const challenges = [
     {
       icon: TrendingDown,
-      title: "$50B Annual Impact",
-      subtitle: "Legacy System Crisis",
-      description:
-        "Legacy systems and manual processes create significant inefficiencies, resulting in billions in lost productivity and missed market opportunities.",
-      stat: "50B",
+      title: "Legacy System Crisis",
+      description: "Manual processes create significant inefficiencies, resulting in billions in lost productivity and missed opportunities.",
+      stat: "$50B",
       unit: "Lost Annually",
-      color: "from-red-500 to-orange-500",
+      color: "text-red-400",
     },
     {
       icon: AlertTriangle,
-      title: "AI Implementation Gap",
-      subtitle: "The Disruption Wave",
-      description:
-        "85% of organizations struggle with AI adoption, creating vulnerability to disruption from AI-first competitors who are reshaping market dynamics.",
+      title: "AI Implementation Gap", 
+      description: "85% of organizations struggle with AI adoption, creating vulnerability to disruption from AI-first competitors.",
       stat: "85%",
       unit: "Struggle with AI",
-      color: "from-yellow-500 to-red-500",
+      color: "text-orange-400",
     },
     {
       icon: Clock,
       title: "Talent Migration",
-      subtitle: "The Great Exodus",
-      description:
-        "Top-tier talent increasingly gravitates toward AI-forward organizations, creating innovation gaps for traditional enterprises.",
+      description: "Top talent gravitates toward AI-forward organizations, creating innovation gaps for traditional enterprises.",
       stat: "70%",
       unit: "Talent Shift",
-      color: "from-orange-500 to-red-600",
+      color: "text-yellow-400",
     },
   ];
 
   return (
-    <section className="min-h-screen w-full bg-black relative overflow-hidden py-12 sm:py-16 md:py-20 lg:py-32">
-      <div className="absolute inset-0 z-0">
-        {/* Animated diagonal grid lines */}
-        {Array.from({ length: 25 }).map((_, i) => (
-          <div
-            key={`diagonal-${i}`}
-            className="absolute h-px bg-gradient-to-r from-transparent via-red-500/15 to-transparent"
-            style={{
-              top: `${i * 45}px`,
-              left: `-60%`,
-              right: `-60%`,
-              transform: `rotate(${12 + i * 1.5}deg) ${
-                isVisible ? "scaleX(1)" : "scaleX(0)"
-              }`,
-              transformOrigin: "center",
-              transition: `transform ${
-                1.8 + i * 0.08
-              }s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${i * 0.05}s`,
-            }}
-          />
-        ))}
+    <section className="bg-black relative overflow-hidden py-20">
+      {/* Subtle gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black via-gray-900/50 to-black" />
 
-        {/* Floating particles with varied sizes */}
-        {Array.from({ length: 15 }).map((_, i) => (
-          <div
-            key={`particle-${i}`}
-            className={`absolute rounded-full animate-pulse ${
-              i % 3 === 0
-                ? "w-2 h-2 bg-red-400/40"
-                : i % 3 === 1
-                ? "w-1 h-1 bg-orange-400/30"
-                : "w-1.5 h-1.5 bg-yellow-400/25"
-            }`}
-            style={{
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              animationDelay: `${i * 0.3}s`,
-              animationDuration: `${2 + Math.random() * 3}s`,
-            }}
-          />
-        ))}
-
-        {/* Glowing orbs */}
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={`orb-${i}`}
-            className="absolute rounded-full opacity-20 animate-pulse"
-            style={{
-              width: `${60 + Math.random() * 120}px`,
-              height: `${60 + Math.random() * 120}px`,
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              background: `radial-gradient(circle, ${
-                i % 2 === 0
-                  ? "rgba(239, 68, 68, 0.3)"
-                  : "rgba(251, 146, 60, 0.2)"
-              } 0%, transparent 70%)`,
-              animationDelay: `${i * 0.8}s`,
-              animationDuration: `${4 + Math.random() * 2}s`,
-            }}
-          />
-        ))}
-
-        {/* Animated circuit-like lines */}
-        <svg
-          className="absolute inset-0 w-full h-full opacity-10"
-          viewBox="0 0 1000 1000"
-        >
-          {Array.from({ length: 8 }).map((_, i) => (
-            <path
-              key={`circuit-${i}`}
-              d={`M${100 + i * 120},${200 + i * 80} Q${300 + i * 50},${
-                100 + i * 60
-              } ${500 + i * 40},${300 + i * 70} T${800 + i * 20},${
-                400 + i * 50
-              }`}
-              stroke="url(#gradient)"
-              strokeWidth="1"
-              fill="none"
-              className="animate-pulse"
-              style={{
-                animationDelay: `${i * 0.5}s`,
-                animationDuration: `${3 + i * 0.2}s`,
-              }}
-            />
-          ))}
-          <defs>
-            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="transparent" />
-              <stop offset="50%" stopColor="rgba(239, 68, 68, 0.4)" />
-              <stop offset="100%" stopColor="transparent" />
-            </linearGradient>
-          </defs>
-        </svg>
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.3),rgba(255,255,255,0))] opacity-30" />
       </div>
 
-      {/* Enhanced gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-red-900/15 via-black to-orange-900/15" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/30" />
-
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12 sm:mb-16 md:mb-20 flex flex-col items-center gap-3 sm:gap-4">
-            <div className="flex justify-center mb-4 sm:mb-6 md:mb-8">
-              <HoverBorderGradient>
-                <span className="text-red-400 font-semibold tracking-wide text-sm sm:text-base">
-                  🧗🏻 Critical Challenge
-                </span>
-              </HoverBorderGradient>
+      <div className="container mx-auto px-6 lg:px-8 relative z-10">
+        <div className="max-w-6xl mx-auto">
+          
+          {/* Header */}
+          <div className={`text-center mb-16 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+            <div className="inline-flex items-center px-4 py-2 rounded-full bg-gray-800/50 border border-gray-600/30 text-gray-300 text-sm font-medium mb-8 backdrop-blur-sm">
+              <AlertTriangle className="w-4 h-4 mr-2" />
+              Critical Challenge
             </div>
-
-            <h2 className="font-serif font-bold mb-6 sm:mb-8">
-              <span className="bg-gradient-to-r from-red-400 via-orange-400 to-yellow-400 bg-clip-text text-transparent text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl leading-tight">
-                THE CRISIS
-              </span>
-              <br />
-              <span className="text-white/80 text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl leading-tight">
-                IS NOW
-              </span>
+            
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-6 leading-tight">
+              The Crisis
+              <span className="text-red-400"> Is Now</span>
             </h2>
+            
+            <p className="text-lg text-gray-300 max-w-3xl mx-auto leading-relaxed">
+              Organizations worldwide are facing unprecedented challenges that threaten their competitive advantage and long-term survival.
+            </p>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-8 sm:gap-10 md:gap-12 lg:gap-16 items-center">
-            <div className="relative order-2 lg:order-1">
-              <div className="aspect-square max-w-xs sm:max-w-sm md:max-w-md mx-auto relative">
-                <div className="absolute inset-0 rounded-full border-2 sm:border-4 border-red-500/20 animate-pulse" />
-                <div
-                  className="absolute inset-0 rounded-full border-2 sm:border-4 border-transparent border-t-red-500 shadow-lg shadow-red-500/20 animate-spin"
-                  style={{
-                    animationDuration: "8s",
-                  }}
-                ></div>
-
-                <div className="absolute inset-4 sm:inset-6 md:inset-8 rounded-full bg-gradient-to-br from-red-500/10 to-orange-500/10 backdrop-blur-sm border border-red-500/20 flex flex-col items-center justify-center shadow-2xl shadow-red-500/10">
-                  <div className="text-center flex flex-col items-center justify-center h-full w-full p-4">
-                    <div
-                      className={`font-bold bg-gradient-to-r ${challenges[activeCard].color} bg-clip-text text-transparent mb-1 sm:mb-2 transition-all duration-500 flex items-center justify-center w-full text-4xl sm:text-5xl md:text-6xl lg:text-7xl`}
+          {/* Challenge Cards */}
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            
+            {/* Stats Display */}
+            <div className={`relative order-2 lg:order-1 transition-all duration-1000 delay-200 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+              <div className="relative bg-gray-900/50 backdrop-blur-md border border-gray-700/50 rounded-2xl p-8 text-center shadow-2xl overflow-hidden">
+                <div className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[radial-gradient(closest-side,rgba(239,68,68,0.1),transparent)] rounded-full" />
+                {/* Circular progress indicator */}
+                <div className="relative w-32 h-32 mx-auto mb-6">
+                  <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 128 128">
+                    {/* Background circle */}
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r="56"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                      fill="none"
+                      className="text-gray-700"
+                    />
+                    {/* Progress circle */}
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r="56"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                      fill="none"
+                      strokeDasharray={`${2 * Math.PI * 56}`}
+                      strokeDashoffset={`${2 * Math.PI * 56 * (1 - (challenges[activeCard].stat.includes('%') ? parseInt(challenges[activeCard].stat) / 100 : challenges[activeCard].stat.includes('B') ? 0.7 : 0.8))}`}
+                      className={`${challenges[activeCard].color} transition-all duration-1000 ease-out`}
                       style={{
-                        filter: "drop-shadow(0 0 20px rgba(239, 68, 68, 0.3))",
-                        height: "60px sm:70px md:80px",
-                        minWidth: "150px sm:180px md:200px",
+                        strokeLinecap: 'round'
                       }}
-                    >
+                    />
+                  </svg>
+                  {/* Stats in center */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center px-2">
+                    <div className="text-3xl font-bold text-white mb-1">
                       {challenges[activeCard].stat}
                     </div>
-                    <div
-                      className="text-red-400 font-semibold mb-2 sm:mb-3 md:mb-4 flex items-center justify-center w-full text-sm sm:text-base md:text-lg"
-                      style={{
-                        height: "20px sm:24px md:28px",
-                        minWidth: "120px sm:150px md:180px",
-                      }}
-                    >
+                    <div className={`text-xs font-medium text-center leading-tight ${challenges[activeCard].color}`}>
                       {challenges[activeCard].unit}
                     </div>
-                    <div
-                      className="text-white/80 font-semibold flex items-center justify-center text-center px-2 sm:px-4 w-full text-base sm:text-lg md:text-xl"
-                      style={{
-                        height: "24px sm:28px md:32px",
-                        minWidth: "160px sm:200px md:220px",
-                      }}
-                    >
-                      {challenges[activeCard].subtitle}
-                    </div>
                   </div>
+                </div>
+                
+                <div className="text-xl font-semibold text-gray-200 mb-4">
+                  {challenges[activeCard].title}
+                </div>
+                <div className="text-gray-400 leading-relaxed">
+                  {challenges[activeCard].description}
+                </div>
+                
+                {/* Progress indicators */}
+                <div className="flex justify-center space-x-2 mt-6">
+                  {challenges.map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setActiveCard(index)}
+                      className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                        activeCard === index ? 'bg-red-400 w-6' : 'bg-gray-600 hover:bg-gray-500'
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-4 sm:space-y-6 order-1 lg:order-2">
+            {/* Challenge List */}
+            <div className={`space-y-4 order-1 lg:order-2 transition-all duration-1000 delay-400 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
               {challenges.map((challenge, index) => {
                 const Icon = challenge.icon;
                 const isActive = activeCard === index;
@@ -230,47 +153,43 @@ export default function ProblemComponent() {
                 return (
                   <div
                     key={index}
-                    className={`relative p-4 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl border transition-all duration-500 cursor-pointer group ${
+                    className={`relative p-6 rounded-xl border transition-all duration-500 cursor-pointer group overflow-hidden ${
                       isActive
-                        ? "bg-gradient-to-r from-red-500/10 to-orange-500/10 border-red-500/30 scale-[1.02] sm:scale-105 shadow-2xl shadow-red-500/10"
-                        : "bg-black/40 border-white/10 hover:border-red-500/20 hover:bg-red-500/5 hover:scale-[1.01] sm:hover:scale-102"
+                        ? "bg-gray-800/70 border-red-500/30 shadow-lg scale-105"
+                        : "bg-gray-900/50 backdrop-blur-md border-gray-700/50 hover:border-red-500/30 hover:bg-gray-800/50"
                     }`}
                     onClick={() => setActiveCard(index)}
                   >
+                    <div className={`absolute -top-12 -right-12 w-48 h-48 bg-[radial-gradient(closest-side,rgba(239,68,68,0.08),transparent)] rounded-full transition-all duration-500 ${isActive ? 'opacity-100 scale-150' : 'opacity-0 scale-100 group-hover:opacity-100 group-hover:scale-125'}`} />
                     {isActive && (
-                      <div className="absolute -left-0.5 sm:-left-1 top-1/2 -translate-y-1/2 w-0.5 sm:w-1 h-12 sm:h-16 bg-gradient-to-b from-red-500 to-orange-500 rounded-full shadow-lg shadow-red-500/50"></div>
+                      <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-12 bg-red-500 rounded-full" />
                     )}
 
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <div
-                        className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-gradient-to-br ${
-                          challenge.color
-                        } bg-opacity-20 flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-110 ${
-                          isActive ? "shadow-lg shadow-red-500/20" : ""
-                        }`}
-                      >
-                        <Icon
-                          className={`w-5 h-5 sm:w-6 sm:h-6 transition-colors duration-300 text-white ${
-                            isActive
-                              ? "text-white"
-                              : "text-red-400 group-hover:text-white"
-                          }`}
-                        />
+                    <div className="flex items-start gap-4">
+                      <div className={`w-12 h-12 rounded-xl bg-gray-700/50 flex items-center justify-center flex-shrink-0 transition-all duration-300 group-hover:scale-110 ${
+                        isActive ? 'bg-red-500/20' : ''
+                      }`}>
+                        <Icon className={`w-6 h-6 transition-colors duration-300 ${
+                          isActive ? 'text-red-400' : 'text-gray-400 group-hover:text-white'
+                        }`} />
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <h3
-                          className={`font-bold mb-1 sm:mb-2 transition-colors duration-300 text-lg sm:text-xl md:text-2xl ${
-                            isActive
-                              ? "text-white"
-                              : "text-white/90 group-hover:text-white"
-                          }`}
-                        >
+                        <h3 className={`font-semibold mb-2 transition-colors duration-300 text-lg ${
+                          isActive ? 'text-white' : 'text-gray-200 group-hover:text-white'
+                        }`}>
                           {challenge.title}
                         </h3>
-                        <p className="text-gray-300 leading-relaxed group-hover:text-gray-200 transition-colors duration-300 text-sm sm:text-base">
+                        <p className="text-gray-400 leading-relaxed group-hover:text-gray-300 transition-colors duration-300">
                           {challenge.description}
                         </p>
+                        
+                        {isActive && (
+                          <div className="flex items-center text-red-400 font-medium mt-3">
+                            <span className="text-sm">Active Challenge</span>
+                            <ChevronRight className="w-4 h-4 ml-1 animate-pulse" />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
