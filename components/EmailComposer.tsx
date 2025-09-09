@@ -6,6 +6,30 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
+import TextAlign from "@tiptap/extension-text-align";
+import Color from "@tiptap/extension-color";
+import { TextStyle } from "@tiptap/extension-text-style";
+import FontFamily from "@tiptap/extension-font-family";
+import Highlight from "@tiptap/extension-highlight";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
+import Underline from "@tiptap/extension-underline";
+import { Table } from "@tiptap/extension-table";
+import TableRow from "@tiptap/extension-table-row";
+import TableCell from "@tiptap/extension-table-cell";
+import TableHeader from "@tiptap/extension-table-header";
+import BulletList from "@tiptap/extension-bullet-list";
+import OrderedList from "@tiptap/extension-ordered-list";
+import ListItem from "@tiptap/extension-list-item";
+import Blockquote from "@tiptap/extension-blockquote";
+import HorizontalRule from "@tiptap/extension-horizontal-rule";
+import CodeBlock from "@tiptap/extension-code-block";
+import Placeholder from "@tiptap/extension-placeholder";
+import CharacterCount from "@tiptap/extension-character-count";
+import Focus from "@tiptap/extension-focus";
+import Typography from "@tiptap/extension-typography";
+import FontSize from "@tiptap/extension-font-size";
+import { Emoji } from "@tiptap/extension-emoji";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,7 +41,7 @@ import {
   Save,
   Bold,
   Italic,
-  Underline,
+  Underline as UnderlineIcon,
   LinkIcon,
   ImageIcon,
   X,
@@ -29,7 +53,25 @@ import {
   TrendingUp,
   Users,
   Zap,
-  Minimize2,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  Highlighter,
+  Subscript as SubscriptIcon,
+  Superscript as SuperscriptIcon,
+  List,
+  ListOrdered,
+  Quote,
+  Minus as HorizontalRuleIcon,
+  Code2,
+  Table as TableIcon,
+  Palette,
+  Type,
+  Smile,
+  ChevronDown,
+  Minus as MinusIcon,
+  Plus as PlusIcon,
 } from "lucide-react";
 import { serializeFiles } from "@/lib/email-schemas";
 import { parseEmailRecipients } from "@/lib/sanitize-html";
@@ -75,12 +117,67 @@ export default function EmailComposer({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [showCc, setShowCc] = useState(!!initialData?.cc);
   const [showBcc, setShowBcc] = useState(!!initialData?.bcc);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [showFontSizePicker, setShowFontSizePicker] = useState(false);
 
   // Rich text editor
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        // Disable default extensions that we want to configure separately
+        bulletList: false,
+        orderedList: false,
+        listItem: false,
+        blockquote: false,
+        horizontalRule: false,
+        codeBlock: false,
+      }),
+      TextStyle,
+      Color,
+      FontFamily,
+      FontSize,
+      TextAlign.configure({
+        types: ['heading', 'paragraph'],
+      }),
+      Highlight.configure({
+        multicolor: true,
+      }),
+      Underline,
+      Subscript,
+      Superscript,
+      BulletList.configure({
+        HTMLAttributes: {
+          class: 'list-disc list-inside',
+        },
+      }),
+      OrderedList.configure({
+        HTMLAttributes: {
+          class: 'list-decimal list-inside',
+        },
+      }),
+      ListItem,
+      Blockquote.configure({
+        HTMLAttributes: {
+          class: 'border-l-4 border-gray-300 pl-4 italic',
+        },
+      }),
+      HorizontalRule.configure({
+        HTMLAttributes: {
+          class: 'my-4 border-gray-300',
+        },
+      }),
+      CodeBlock.configure({
+        HTMLAttributes: {
+          class: 'bg-gray-100 dark:bg-gray-800 p-4 rounded-lg font-mono text-sm',
+        },
+      }),
+      Table.configure({
+        resizable: true,
+      }),
+      TableRow,
+      TableHeader,
+      TableCell,
       Image.configure({
         HTMLAttributes: {
           class: "max-w-full h-auto rounded-lg",
@@ -92,10 +189,46 @@ export default function EmailComposer({
           class: "text-blue-500 underline",
         },
       }),
+      Placeholder.configure({
+        placeholder: 'Start composing your email...',
+      }),
+      CharacterCount,
+      Focus.configure({
+        className: 'has-focus',
+        mode: 'all',
+      }),
+      Typography,
+      Emoji.configure({
+        enableEmoticons: true,
+      }),
     ],
     content: initialData?.message || "",
-    onUpdate: () => {
+    onUpdate: ({ editor }) => {
       setHasUnsavedChanges(true);
+      
+      // Auto-formatting features
+      const { state, dispatch } = editor.view;
+      const { selection } = state;
+      const { $from } = selection;
+      
+      // Auto-convert URLs to links
+      if (selection.empty) {
+        const textBefore = $from.nodeBefore?.textContent || '';
+        const urlRegex = /(https?:\/\/[^\s]+)/g;
+        
+        if (urlRegex.test(textBefore)) {
+          setTimeout(() => {
+            const currentContent = editor.getHTML();
+            const updatedContent = currentContent.replace(
+              /(https?:\/\/[^\s<>]+)(?![^<]*>)/g,
+              '<a href="$1" class="text-blue-500 underline">$1</a>'
+            );
+            if (updatedContent !== currentContent) {
+              editor.commands.setContent(updatedContent);
+            }
+          }, 100);
+        }
+      }
     },
   });
 
@@ -108,6 +241,7 @@ export default function EmailComposer({
         ?.getText()
         .split(" ")
         .filter((word) => word.length > 0).length || 0,
+    characterCount: editor?.storage.characterCount?.characters() || 0,
     recipients:
       parseEmailRecipients(to).length +
       parseEmailRecipients(cc).length +
@@ -126,6 +260,22 @@ export default function EmailComposer({
 
     return () => clearTimeout(saveTimeout);
   }, [hasUnsavedChanges, to, cc, bcc, subject, editor?.getHTML()]);
+
+  // Click outside to close dropdowns
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (showColorPicker || showFontSizePicker) {
+        const target = event.target as HTMLElement;
+        if (!target.closest('.relative')) {
+          setShowColorPicker(false);
+          setShowFontSizePicker(false);
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showColorPicker, showFontSizePicker]);
 
   const saveDraft = async () => {
     if (!editor || isSavingDraft) return;
@@ -293,7 +443,10 @@ export default function EmailComposer({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 animate-in fade-in-0 duration-300">
+      <div
+        className="fixed top-0 left-0 right-0 bottom-0 w-screen h-screen min-h-screen bg-black/50 backdrop-blur-md z-50 animate-in fade-in-0 duration-300"
+        style={{ minHeight: "100vh", minWidth: "100vw" }}
+      >
         <div className="h-full w-full flex items-center justify-center p-4">
           <div className="w-full h-full max-w-7xl bg-background rounded-2xl shadow-2xl animate-in slide-in-from-bottom-4 duration-500 flex flex-col overflow-hidden">
             <div className="flex items-center justify-between p-6 border-b bg-card">
@@ -318,11 +471,6 @@ export default function EmailComposer({
                 >
                   <TrendingUp className="w-4 h-4 mr-2" />
                   Insights
-                </Button>
-
-                <Button variant="ghost" size="sm" onClick={onClose}>
-                  <Minimize2 className="w-4 h-4 mr-2" />
-                  Minimize
                 </Button>
 
                 <Button variant="ghost" size="sm" onClick={onClose}>
@@ -494,40 +642,317 @@ export default function EmailComposer({
                 <Separator className="mb-6" />
 
                 {/* Editor Toolbar */}
-                <div className="flex items-center gap-1 p-3 border rounded-xl bg-muted/30 mb-4">
-                  <Button
-                    variant={editor.isActive("bold") ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => editor.chain().focus().toggleBold().run()}
-                    className="transition-all duration-150"
-                  >
-                    <Bold className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant={editor.isActive("italic") ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => editor.chain().focus().toggleItalic().run()}
-                    className="transition-all duration-150"
-                  >
-                    <Italic className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant={
-                      editor.isActive("underline") ? "secondary" : "ghost"
-                    }
-                    size="sm"
-                    onClick={() => editor.chain().focus().toggleStrike().run()}
-                    className="transition-all duration-150"
-                  >
-                    <Underline className="w-4 h-4" />
-                  </Button>
+                <div className="flex flex-wrap items-center gap-1 p-3 border rounded-xl bg-muted/30 mb-4">
+                  {/* Text Formatting */}
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant={editor.isActive("bold") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleBold().run()}
+                      className="transition-all duration-150"
+                      title="Bold"
+                    >
+                      <Bold className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive("italic") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleItalic().run()}
+                      className="transition-all duration-150"
+                      title="Italic"
+                    >
+                      <Italic className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive("underline") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleUnderline().run()}
+                      className="transition-all duration-150"
+                      title="Underline"
+                    >
+                      <UnderlineIcon className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive("strike") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleStrike().run()}
+                      className="transition-all duration-150"
+                      title="Strikethrough"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
                   <Separator orientation="vertical" className="h-6 mx-2" />
-                  <Button variant="ghost" size="sm" onClick={insertLink}>
-                    <LinkIcon className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={insertImage}>
-                    <ImageIcon className="w-4 h-4" />
-                  </Button>
+                  
+                  {/* Font Size Control */}
+                  <div className="relative">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowFontSizePicker(!showFontSizePicker)}
+                      className="transition-all duration-150"
+                      title="Font Size"
+                    >
+                      <Type className="w-4 h-4 mr-1" />
+                      <ChevronDown className="w-3 h-3" />
+                    </Button>
+                    {showFontSizePicker && (
+                      <div className="absolute top-full mt-2 left-0 bg-background border border-border rounded-lg shadow-lg z-10 p-2 min-w-[120px]">
+                        <div className="grid grid-cols-3 gap-1">
+                          {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72].map((size) => (
+                            <Button
+                              key={size}
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                editor.chain().focus().setFontSize(`${size}px`).run();
+                                setShowFontSizePicker(false);
+                              }}
+                              className="h-8 text-xs justify-center"
+                            >
+                              {size}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Color Picker */}
+                  <div className="relative">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowColorPicker(!showColorPicker)}
+                      className="transition-all duration-150"
+                      title="Text Color"
+                    >
+                      <Palette className="w-4 h-4" />
+                    </Button>
+                    {showColorPicker && (
+                      <div className="absolute top-full mt-2 left-0 bg-background border border-border rounded-lg shadow-lg z-10 p-3">
+                        <div className="space-y-2">
+                          <div className="text-xs font-medium text-muted-foreground">Text Color</div>
+                          <div className="grid grid-cols-8 gap-1">
+                            {[
+                              '#000000', '#374151', '#6B7280', '#9CA3AF',
+                              '#EF4444', '#F97316', '#EAB308', '#22C55E',
+                              '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899',
+                              '#06B6D4', '#84CC16', '#F59E0B', '#10B981'
+                            ].map((color) => (
+                              <button
+                                key={color}
+                                onClick={() => {
+                                  editor.chain().focus().setColor(color).run();
+                                  setShowColorPicker(false);
+                                }}
+                                className="w-6 h-6 rounded border border-border hover:scale-110 transition-transform"
+                                style={{ backgroundColor: color }}
+                                title={color}
+                              />
+                            ))}
+                          </div>
+                          <div className="text-xs font-medium text-muted-foreground mt-3">Highlight Color</div>
+                          <div className="grid grid-cols-8 gap-1">
+                            {[
+                              '#FEF3C7', '#FED7AA', '#FECACA', '#DCFCE7',
+                              '#DBEAFE', '#E0E7FF', '#EDE9FE', '#FCE7F3',
+                              '#F0F9FF', '#ECFDF5', '#FFFBEB', '#F0FDF4'
+                            ].map((color) => (
+                              <button
+                                key={color}
+                                onClick={() => {
+                                  editor.chain().focus().setHighlight({ color }).run();
+                                  setShowColorPicker(false);
+                                }}
+                                className="w-6 h-6 rounded border border-border hover:scale-110 transition-transform"
+                                style={{ backgroundColor: color }}
+                                title={color}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <Separator orientation="vertical" className="h-6 mx-2" />
+                  
+                  {/* Text Alignment */}
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant={editor.isActive({ textAlign: 'left' }) ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().setTextAlign('left').run()}
+                      className="transition-all duration-150"
+                      title="Align Left"
+                    >
+                      <AlignLeft className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive({ textAlign: 'center' }) ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().setTextAlign('center').run()}
+                      className="transition-all duration-150"
+                      title="Align Center"
+                    >
+                      <AlignCenter className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive({ textAlign: 'right' }) ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().setTextAlign('right').run()}
+                      className="transition-all duration-150"
+                      title="Align Right"
+                    >
+                      <AlignRight className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive({ textAlign: 'justify' }) ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+                      className="transition-all duration-150"
+                      title="Justify"
+                    >
+                      <AlignJustify className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
+                  <Separator orientation="vertical" className="h-6 mx-2" />
+                  
+                  {/* Lists */}
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant={editor.isActive("bulletList") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleBulletList().run()}
+                      className="transition-all duration-150"
+                      title="Bullet List"
+                    >
+                      <List className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive("orderedList") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                      className="transition-all duration-150"
+                      title="Numbered List"
+                    >
+                      <ListOrdered className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
+                  <Separator orientation="vertical" className="h-6 mx-2" />
+                  
+                  {/* Special Formatting */}
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant={editor.isActive("highlight") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleHighlight().run()}
+                      className="transition-all duration-150"
+                      title="Highlight"
+                    >
+                      <Highlighter className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive("subscript") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleSubscript().run()}
+                      className="transition-all duration-150"
+                      title="Subscript"
+                    >
+                      <SubscriptIcon className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive("superscript") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleSuperscript().run()}
+                      className="transition-all duration-150"
+                      title="Superscript"
+                    >
+                      <SuperscriptIcon className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
+                  <Separator orientation="vertical" className="h-6 mx-2" />
+                  
+                  {/* Content Elements */}
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant={editor.isActive("blockquote") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                      className="transition-all duration-150"
+                      title="Quote"
+                    >
+                      <Quote className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={editor.isActive("codeBlock") ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                      className="transition-all duration-150"
+                      title="Code Block"
+                    >
+                      <Code2 className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => editor.chain().focus().setHorizontalRule().run()}
+                      className="transition-all duration-150"
+                      title="Horizontal Rule"
+                    >
+                      <HorizontalRuleIcon className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
+                  <Separator orientation="vertical" className="h-6 mx-2" />
+                  
+                  {/* Media & Links */}
+                  <div className="flex items-center gap-1">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={insertLink}
+                      title="Insert Link"
+                    >
+                      <LinkIcon className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={insertImage}
+                      title="Insert Image"
+                    >
+                      <ImageIcon className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+                      }}
+                      title="Insert Table"
+                    >
+                      <TableIcon className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const emoji = window.prompt("Enter emoji or :emoji_name:");
+                        if (emoji) {
+                          editor.chain().focus().insertContent(emoji).run();
+                        }
+                      }}
+                      title="Insert Emoji"
+                    >
+                      <Smile className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Editor */}

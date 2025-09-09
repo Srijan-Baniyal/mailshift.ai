@@ -60,7 +60,8 @@ export default function Dashboard({
   const [blockedImagesCount, setBlockedImagesCount] = useState(0);
   const [search, setSearch] = useState("");
   const [isComposerOpen, setIsComposerOpen] = useState(false);
-  const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] = useState(false);
+  const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
+    useState(false);
   const autoMarkAsReadTimerRef = useRef<NodeJS.Timeout | null>(null);
   const [autoMarkedAsRead, setAutoMarkedAsRead] = useState<Set<string>>(
     new Set()
@@ -394,8 +395,7 @@ export default function Dashboard({
         </div>
         <div className="flex items-center gap-3">
           <Dialog open={isComposerOpen} onOpenChange={setIsComposerOpen}>
-            <DialogTrigger asChild>
-            </DialogTrigger>
+            <DialogTrigger asChild></DialogTrigger>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogTitle className="sr-only">Compose Email</DialogTitle>
               <EmailComposer
@@ -408,12 +408,12 @@ export default function Dashboard({
             </DialogContent>
           </Dialog>
 
-          <Button 
+          <Button
             onClick={() => setIsFullscreenComposerOpen(true)}
             className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
           >
             <Compose className="w-4 h-4 mr-2" />
-            Full-Screen Composer
+            Composer
           </Button>
 
           <Button

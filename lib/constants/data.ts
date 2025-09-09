@@ -30,7 +30,7 @@ export const navItems: NavItem[] = [
         title: 'Sent',
         url: '/dashboard/sent',
         icon: 'send',
-        shortcut: ['s', 's']
+        shortcut: ['cmd', 's']
       },
       {
         title: 'Drafts',
