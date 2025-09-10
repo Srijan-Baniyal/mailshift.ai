@@ -47,7 +47,7 @@ import {
 interface EmailDashboardProps {
   threadsData: any;
   threadsLoading: boolean;
-  refetchThreads: () => void;
+  refetchThreads: (query?: string) => void;
   title: string;
   activeTab: string;
 }
@@ -79,17 +79,7 @@ export default function EmailDashboard({
 
   // Filter threads based on search
   const threadsDataSuccess = threadsData?.success ? threadsData.data : null;
-  const filteredThreads = useMemo(() => {
-    if (!threadsDataSuccess?.threads) return [] as EmailThread[];
-    const q = search.trim().toLowerCase();
-    if (!q) return threadsDataSuccess.threads;
-    return threadsDataSuccess.threads.filter((thread: EmailThread) => {
-      const hay = `${thread.subject} ${thread.latestFrom} ${
-        thread.snippet
-      } ${thread.participants.join(" ")}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [threadsDataSuccess, search]);
+  const filteredThreads = threadsDataSuccess?.threads || [];
 
   const selectedMessage = selectedMessageData?.success
     ? selectedMessageData.data
@@ -272,11 +262,16 @@ export default function EmailDashboard({
                   placeholder="Search conversations..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      refetchThreads(search);
+                    }
+                  }}
                   className="pl-10"
                 />
               </div>
               <Button
-                onClick={refetchThreads}
+                onClick={() => refetchThreads(search)}
                 disabled={threadsLoading}
                 variant="outline"
                 size="sm"

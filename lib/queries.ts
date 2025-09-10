@@ -195,9 +195,9 @@ export interface ThreadsData {
   error?: string;
 }
 
-const fetchEmailThreads = async (): Promise<ThreadsData> => {
+const fetchEmailThreads = async (query: string): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get('/mails/detail/threads?query=in:inbox&maxResults=20');
+    const response = await apiClient.get(`/mails/detail/threads?query=${query}&maxResults=20`);
     return response.data;
   } catch (error: any) {
     console.error("Error getting email threads:", error);
@@ -217,10 +217,11 @@ const fetchEmailThreads = async (): Promise<ThreadsData> => {
   }
 };
 
-export const useEmailThreads = () => {
+export const useEmailThreads = (query: string) => {
   return useQuery({
-    queryKey: ['email-threads'],
-    queryFn: fetchEmailThreads,
+    queryKey: ['email-threads', query],
+    queryFn: () => fetchEmailThreads(query),
+    enabled: !!query, // Only fetch when a query is provided
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every minute
   });

@@ -15,7 +15,7 @@ export default function UnreadPage() {
     <EmailDashboard
       threadsData={unreadData}
       threadsLoading={unreadLoading}
-      refetchThreads={refetchUnread}
+      refetchThreads={() => refetchUnread()}
       title="Unread"
       activeTab="unread"
     />

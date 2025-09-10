@@ -54,6 +54,7 @@ import {
   Eye,
   FileText,
   Hash,
+  Search,
 } from "lucide-react";
 
 export default function Dashboard({
@@ -68,6 +69,7 @@ export default function Dashboard({
   const [shouldLoadImages, setShouldLoadImages] = useState(false);
   const [blockedImagesCount, setBlockedImagesCount] = useState(0);
   const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("in:inbox");
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
     useState(false);
@@ -92,7 +94,7 @@ export default function Dashboard({
     data: inboxThreadsData,
     isLoading: inboxThreadsLoading,
     refetch: refetchInboxThreads,
-  } = useEmailThreads();
+  } = useEmailThreads(submittedSearch);
 
   const {
     data: sentThreadsData,
@@ -326,17 +328,7 @@ export default function Dashboard({
 
   // Use threads for the main inbox display
   const threadsDataSuccess = threadsData?.success ? threadsData.data : null;
-  const filteredThreads = useMemo(() => {
-    if (!threadsDataSuccess?.threads) return [] as EmailThread[];
-    const q = search.trim().toLowerCase();
-    if (!q) return threadsDataSuccess.threads;
-    return threadsDataSuccess.threads.filter((thread: EmailThread) => {
-      const hay = `${thread.subject} ${thread.latestFrom} ${
-        thread.snippet
-      } ${thread.participants.join(" ")}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [threadsDataSuccess, search]);
+  const filteredThreads = threadsDataSuccess?.threads || [];
   const selectedMessage = selectedMessageData?.success
     ? selectedMessageData.data
     : null;
@@ -606,16 +598,30 @@ export default function Dashboard({
                   placeholder="Search conversations..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      setSubmittedSearch(search);
+                    }
+                  }}
                   className="pl-10"
                 />
+                <Button
+                  onClick={() => setSubmittedSearch(search)}
+                  disabled={inboxThreadsLoading && submittedSearch !== "in:inbox"}
+                  variant="ghost"
+                  size="icon"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 h-6 w-6"
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
               </div>
               <Button
                 onClick={handleGetEmails}
-                disabled={threadsLoading}
+                disabled={inboxThreadsLoading}
                 variant="outline"
                 size="sm"
               >
-                {threadsLoading ? "Refreshing..." : "Refresh"}
+                {inboxThreadsLoading ? "Refreshing..." : "Refresh"}
               </Button>
             </div>
           </div>
