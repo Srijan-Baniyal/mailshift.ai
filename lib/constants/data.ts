@@ -27,6 +27,12 @@ export const navItems: NavItem[] = [
         shortcut: ['i', 'i']
       },
       {
+        title: 'Unread',
+        url: '/dashboard/unread',
+        icon: 'unread',
+        shortcut: ['u', 'u']
+      },
+      {
         title: 'Sent',
         url: '/dashboard/sent',
         icon: 'send',

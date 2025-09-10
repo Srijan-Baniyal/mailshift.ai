@@ -418,6 +418,28 @@ const fetchDraftThreads = async (): Promise<ThreadsData> => {
   }
 };
 
+const fetchUnreadThreads = async (): Promise<ThreadsData> => {
+  try {
+    const response = await apiClient.get('/mails/detail/threads?query=is:unread&maxResults=20');
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting unread threads:", error);
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return {
+      success: false,
+      data: {
+        threads: [],
+        totalThreads: 0,
+        threadsWithMultipleMessages: 0,
+        unreadThreads: 0
+      },
+      error: error instanceof Error ? error.message : "Unknown error"
+    };
+  }
+};
+
 // React Query hooks for new functionality
 export const useSentThreads = (enabled = true) => {
   return useQuery({
@@ -433,6 +455,16 @@ export const useTrashThreads = (enabled = true) => {
   return useQuery({
     queryKey: ['trash-threads'],
     queryFn: fetchTrashThreads,
+    enabled: enabled,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: enabled ? 60000 : false, // Only refetch when enabled
+  });
+};
+
+export const useUnreadThreads = (enabled = true) => {
+  return useQuery({
+    queryKey: ['unread-threads'],
+    queryFn: fetchUnreadThreads,
     enabled: enabled,
     staleTime: 30000, // 30 seconds
     refetchInterval: enabled ? 60000 : false, // Only refetch when enabled

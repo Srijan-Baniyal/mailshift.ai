@@ -34,7 +34,8 @@ import {
     IconInbox,
     IconSend,
     IconFilePencil,
-    IconShieldX
+    IconShieldX,
+    IconMail
   } from '@tabler/icons-react';
   
   export type Icon = React.ComponentType<IconProps>;
@@ -74,6 +75,7 @@ import {
     inbox: IconInbox,
     send: IconSend,
     draft: IconFilePencil,
-    spam: IconShieldX
+    spam: IconShieldX,
+    unread: IconMail
   };
   
