@@ -1,193 +1,168 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "./ui/button";
-import { ArrowRight, Mail, Zap, Users, TrendingUp } from "lucide-react";
-import { BackgroundBeams } from "./ui/background-beams";
+import { HoverBorderGradient } from "./ui/hover-border-gradient";
+import { CountUp } from "./ui/counting-animation";
+import SpotlightButton from "./SpotLight";
 
 export default function HeroSection() {
   const [isVisible, setIsVisible] = useState(false);
+  const [gridDimensions, setGridDimensions] = useState({
+    horizontal: 28,
+    vertical: 45,
+  });
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsVisible(true), 300);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => setIsVisible(true), 100);
+
+    const updateGridDimensions = () => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const spacing = width < 768 ? 30 : 40;
+
+      setGridDimensions({
+        horizontal: Math.ceil(height / spacing),
+        vertical: Math.ceil(width / spacing),
+      });
+    };
+
+    updateGridDimensions();
+    window.addEventListener("resize", updateGridDimensions);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", updateGridDimensions);
+    };
   }, []);
 
-  const stats = [
-    {
-      icon: Mail,
-      value: "95%",
-      label: "Email Processing",
-      color: "text-blue-400",
-    },
-    {
-      icon: Zap,
-      value: "10x",
-      label: "Faster Workflow",
-      color: "text-emerald-400",
-    },
-    {
-      icon: Users,
-      value: "40%",
-      label: "Time Saved",
-      color: "text-purple-400",
-    },
-    {
-      icon: TrendingUp,
-      value: "98%",
-      label: "User Satisfaction",
-      color: "text-orange-400",
-    },
-  ];
+  const gridSpacing =
+    typeof window !== "undefined" && window.innerWidth < 768 ? 30 : 40;
 
   return (
-    <section className="bg-black relative overflow-hidden">
-      <BackgroundBeams />
-      <div className="container mx-auto px-6 lg:px-8 relative">
-        <div className="flex flex-col items-center justify-center min-h-screen text-center max-w-5xl mx-auto pb-20">
-          {/* Badge */}
+    <div className="min-h-screen w-full bg-black relative overflow-hidden">
+      <div className="absolute inset-0 z-0">
+        {Array.from({ length: gridDimensions.horizontal }).map((_, i) => (
           <div
-            className={`transition-all duration-1000 ${
-              isVisible
-                ? "opacity-100 translate-y-0"
-                : "opacity-0 translate-y-4"
-            }`}
-          >
-            <div className="inline-flex items-center px-4 py-2 rounded-full bg-gray-800/50 border border-gray-600/30 text-gray-300 text-sm font-medium mb-12 backdrop-blur-sm">
-              <span className="w-2 h-2 bg-white rounded-full mr-2 animate-pulse" />
-              Powered by OpenAI
+            key={`h-${i}`}
+            className="absolute h-px bg-gray-500 opacity-40"
+            style={{
+              top: `${i * gridSpacing}px`,
+              left: 0,
+              right: 0,
+              transformOrigin: i % 2 === 0 ? "left" : "right",
+              transform: isVisible ? "scaleX(1)" : "scaleX(0)",
+              transition: `transform ${
+                1.8 + Math.sin(i * 0.1) * 0.3
+              }s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${
+                i * 0.04 + Math.random() * 0.02
+              }s`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="absolute inset-0 z-0">
+        {Array.from({ length: gridDimensions.vertical }).map((_, i) => (
+          <div
+            key={`v-${i}`}
+            className="absolute w-px bg-gray-500 opacity-40"
+            style={{
+              left: `${i * gridSpacing}px`,
+              top: 0,
+              bottom: 0,
+              transformOrigin: i % 2 === 0 ? "top" : "bottom",
+              transform: isVisible ? "scaleY(1)" : "scaleY(0)",
+              transition: `transform ${
+                1.6 + Math.sin(i * 0.15) * 0.4
+              }s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${
+                i * 0.025 + Math.random() * 0.015
+              }s`,
+            }}
+          />
+        ))}
+      </div>
+      <section className="min-h-screen flex items-center justify-center relative z-10">
+        <div className="absolute inset-0 bg-gradient-to-br from-black/50 via-transparent to-black/50" />
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="max-w-6xl mx-auto text-center">
+            <div className="flex justify-center mb-6 sm:mb-8">
+              <HoverBorderGradient>
+                <span className="text-white text-sm sm:text-base">
+                  ✨ Powered By OpenAI Revolution
+                </span>
+              </HoverBorderGradient>
             </div>
-          </div>
 
-          {/* Main heading */}
-          <div
-            className={`transition-all duration-1000 delay-200 ${
-              isVisible
-                ? "opacity-100 translate-y-0"
-                : "opacity-0 translate-y-4"
-            }`}
-          >
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-8 leading-tight">
-              From Inbox Chaos
-              <br />
-              <span className="text-blue-400">To Clarity</span>
+            <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-bold mb-6 sm:mb-8 leading-tight sm:leading-none">
+              <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent block sm:inline">
+                FROM INBOX CHAOS
+              </span>
+              <br className="hidden sm:block" />
+              <span className="text-white block sm:inline">TO CLARITY</span>
             </h1>
-          </div>
 
-          {/* Subtitle */}
-          <div
-            className={`transition-all duration-1000 delay-400 ${
-              isVisible
-                ? "opacity-100 translate-y-0"
-                : "opacity-0 translate-y-4"
-            }`}
-          >
-            <p className="text-lg md:text-xl text-gray-300 mb-12 max-w-3xl leading-relaxed">
-              Transform scattered email threads into clear, connected knowledge.
-              Perfect for teams who need alignment without the chaos.
+            <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-gray-200 mb-8 sm:mb-12 max-w-4xl mx-auto leading-relaxed font-light px-2 sm:px-0">
+              Turn scattered email threads into{" "}
+              <span className="text-blue-400 font-semibold">
+                clear, connected knowledge.
+              </span>{" "}
+              Perfect for teams who need
+              <span className="font-semibold text-white">
+                {" "}
+                alignment without the inbox chaos.
+              </span>
             </p>
-          </div>
 
-          {/* CTA Buttons */}
-          <div
-            className={`transition-all duration-1000 delay-600 ${
-              isVisible
-                ? "opacity-100 translate-y-0"
-                : "opacity-0 translate-y-4"
-            }`}
-          >
-            <div className="flex flex-col sm:flex-row gap-4 mb-20">
-              <Button
-                size="lg"
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 group"
-              >
-                Get Started Free
-                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="border-2 border-gray-600 hover:border-gray-500 text-gray-300 hover:text-white px-8 py-4 text-lg font-semibold rounded-xl hover:bg-gray-800/50 transition-all duration-300 backdrop-blur-sm"
-              >
-                Watch Demo
-              </Button>
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center mb-12 sm:mb-16 px-4 sm:px-0">
+              <SpotlightButton text="Tame Your Inbox Beast" />
             </div>
-          </div>
 
-          {/* Stats */}
-          <div
-            className={`transition-all duration-1000 delay-800 ${
-              isVisible
-                ? "opacity-100 translate-y-0"
-                : "opacity-0 translate-y-4"
-            }`}
-          >
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 max-w-4xl mx-auto">
-              {stats.map((stat, index) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={index} className="text-center group">
-                    {/* Circular progress indicator */}
-                    <div className="relative w-20 h-20 mx-auto mb-4">
-                      <svg
-                        className="w-20 h-20 transform -rotate-90"
-                        viewBox="0 0 80 80"
-                      >
-                        {/* Background circle */}
-                        <circle
-                          cx="40"
-                          cy="40"
-                          r="32"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                          fill="none"
-                          className="text-gray-700"
-                        />
-                        {/* Progress circle */}
-                        <circle
-                          cx="40"
-                          cy="40"
-                          r="32"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                          fill="none"
-                          strokeDasharray={`${2 * Math.PI * 32}`}
-                          strokeDashoffset={`${
-                            2 *
-                            Math.PI *
-                            32 *
-                            (1 -
-                              (stat.value.includes("%")
-                                ? parseInt(stat.value) / 100
-                                : stat.value.includes("x")
-                                ? 0.8
-                                : 0.9))
-                          }`}
-                          className={`${stat.color} transition-all duration-1000 ease-out`}
-                          style={{
-                            animationDelay: `${index * 200}ms`,
-                            strokeLinecap: "round",
-                          }}
-                        />
-                      </svg>
-                      {/* Icon in center */}
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Icon className={`w-6 h-6 ${stat.color}`} />
-                      </div>
-                    </div>
-                    <div className="text-2xl font-bold text-white mb-1">
-                      {stat.value}
-                    </div>
-                    <div className="text-sm text-gray-400 font-medium">
-                      {stat.label}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 max-w-4xl mx-auto px-2 sm:px-0">
+              <div
+                className="glass-card p-4 sm:p-6 rounded-xl animate-float"
+                style={{ animationDelay: "0s" }}
+              >
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-400 mb-1 sm:mb-2">
+                  <CountUp to={95} format="percentage" effect="elastic" />
+                </div>
+                <div className="text-xs sm:text-sm text-gray-300">
+                  Accuracy Rate
+                </div>
+              </div>
+              <div
+                className="glass-card p-4 sm:p-6 rounded-xl animate-float"
+                style={{ animationDelay: "0.5s" }}
+              >
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 text-white">
+                  <CountUp to={10} suffix="x" />
+                </div>
+                <div className="text-xs sm:text-sm text-gray-300">
+                  Productivity
+                </div>
+              </div>
+              <div
+                className="glass-card p-4 sm:p-6 rounded-xl animate-float"
+                style={{ animationDelay: "1s" }}
+              >
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 text-green-400">
+                  <CountUp to={40} format="percentage" />
+                </div>
+                <div className="text-xs sm:text-sm text-gray-300">Savings</div>
+              </div>
+              <div
+                className="glass-card p-4 sm:p-6 rounded-xl animate-float"
+                style={{ animationDelay: "1.5s" }}
+              >
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-purple-400 mb-1 sm:mb-2">
+                  <CountUp to={98} format="percentage" effect="fade" />
+                </div>
+                <div className="text-xs sm:text-sm text-gray-300">
+                  Efficiency
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
