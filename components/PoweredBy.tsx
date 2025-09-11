@@ -2,6 +2,7 @@
 
 import { Code, Cpu, Brain, Shield, Globe, Sparkles, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
+import { HoverBorderGradient } from "./ui/hover-border-gradient";
 
 export default function PoweredByComponent() {
   const [activeFeature, setActiveFeature] = useState(0);
@@ -73,9 +74,12 @@ export default function PoweredByComponent() {
           
           {/* Header */}
           <div className={`text-center mb-16 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-            <div className="inline-flex items-center px-4 py-2 rounded-full bg-gray-800/50 border border-gray-600/30 text-gray-300 text-sm font-medium mb-8 backdrop-blur-sm">
-              <Sparkles className="w-4 h-4 mr-2" />
-              Powered by OpenAI
+            <div className="flex justify-center mb-6 sm:mb-8">
+              <HoverBorderGradient>
+                <span className="text-white text-sm sm:text-base">
+                  🗿 Powered By OpenAI
+                </span>
+              </HoverBorderGradient>
             </div>
             
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-6 leading-tight">

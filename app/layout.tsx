@@ -5,6 +5,7 @@ import ThemeProvider from "@/providers/ThemeProvider";
 import ReactQueryProvider from "@/providers/ReactQueryProvider";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ClerkProvider } from "@clerk/nextjs";
+import { Toaster } from "@/components/ui/sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,6 +38,7 @@ export default function RootLayout({
           <ReactQueryProvider>
             <ThemeProvider>
                 {children}
+                <Toaster position="top-center" richColors />
               <ReactQueryDevtools />
             </ThemeProvider>
           </ReactQueryProvider>
