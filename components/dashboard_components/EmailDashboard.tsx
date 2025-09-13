@@ -34,20 +34,14 @@ import {
   XCircle,
   Inbox,
   MessageSquare,
-  User,
-  Calendar,
-  Paperclip,
   Image,
-  Eye,
   FileText,
-  Hash,
-  ChevronRight,
 } from "lucide-react";
 
 interface EmailDashboardProps {
   threadsData: any;
   threadsLoading: boolean;
-  refetchThreads: (query?: string) => void;
+  refetchThreads: (() => void) | ((query?: string) => void);
   title: string;
   activeTab: string;
 }
@@ -79,7 +73,28 @@ export default function EmailDashboard({
 
   // Filter threads based on search
   const threadsDataSuccess = threadsData?.success ? threadsData.data : null;
-  const filteredThreads = threadsDataSuccess?.threads || [];
+  const allThreads = threadsDataSuccess?.threads || [];
+  
+  // Apply search filter if search term exists
+  const filteredThreads = search ? 
+    allThreads.filter((thread: EmailThread) => 
+      thread.subject?.toLowerCase().includes(search.toLowerCase()) ||
+      thread.snippet?.toLowerCase().includes(search.toLowerCase()) ||
+      thread.latestFrom?.toLowerCase().includes(search.toLowerCase())
+    ) : allThreads;
+
+  // Debug logging to understand data structure
+  console.log("EmailDashboard Debug:", {
+    activeTab,
+    threadsData: threadsData,
+    threadsDataSuccess: !!threadsDataSuccess,
+    threadsDataType: typeof threadsData,
+    hasThreadsData: !!threadsData,
+    allThreadsLength: allThreads.length,
+    searchTerm: search,
+    filteredThreadsLength: filteredThreads.length,
+    filteredThreads: filteredThreads.slice(0, 2), // Show first 2 threads for debugging
+  });
 
   const selectedMessage = selectedMessageData?.success
     ? selectedMessageData.data
@@ -87,7 +102,7 @@ export default function EmailDashboard({
 
   // Get thread messages if a message is selected and has a threadId
   const selectedMessageThreadId = selectedMessage?.threadId;
-  const { data: threadData, isLoading: threadLoading } = useThreadMessages(
+  const { data: threadData } = useThreadMessages(
     selectedMessageThreadId || "",
     !!selectedMessageThreadId
   );
@@ -264,14 +279,16 @@ export default function EmailDashboard({
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
-                      refetchThreads(search);
+                      // For search functionality in EmailDashboard, we'll use local filtering
+                      // instead of calling refetchThreads with search parameters
+                      // This maintains compatibility with all page types
                     }
                   }}
                   className="pl-10"
                 />
               </div>
               <Button
-                onClick={() => refetchThreads(search)}
+                onClick={() => refetchThreads()}
                 disabled={threadsLoading}
                 variant="outline"
                 size="sm"

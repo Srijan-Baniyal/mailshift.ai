@@ -379,7 +379,7 @@ export const gmailApi = {
   },
 
   // Get sent threads
-  async getSentThreads(maxResults = 20) {
+  async getSentThreads(maxResults = 30) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
       // Use labelIds parameter to filter by SENT label
@@ -389,7 +389,7 @@ export const gmailApi = {
   },
 
   // Get trash threads
-  async getTrashThreads(maxResults = 20) {
+  async getTrashThreads(maxResults = 30) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
       
@@ -422,7 +422,7 @@ export const gmailApi = {
   },
 
   // Get spam threads
-  async getSpamThreads(maxResults = 20) {
+  async getSpamThreads(maxResults = 30) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
       

@@ -885,7 +885,7 @@ export default function Dashboard({
                   <h1 className="text-2xl font-bold text-foreground">
                     {selectedMessage
                       ? (extractHeaders(selectedMessage).subject || "No Subject")
-                      : "No Heading Provided"}
+                      : "Loading Subject ... "}
                   </h1>
                   {selectedMessage?.labelIds?.includes("UNREAD") && (
                     <div className="flex items-center gap-2 text-orange-600 animate-in slide-in-from-left-2 duration-300">

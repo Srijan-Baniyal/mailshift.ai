@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const maxResults = parseInt(searchParams.get('maxResults') || '20');
+    const maxResults = parseInt(searchParams.get('maxResults') || '30');
 
     console.log("Getting spam threads with maxResults:", maxResults);
     

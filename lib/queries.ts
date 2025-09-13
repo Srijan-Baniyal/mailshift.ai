@@ -197,7 +197,7 @@ export interface ThreadsData {
 
 const fetchEmailThreads = async (query: string): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get(`/mails/detail/threads?query=${query}&maxResults=20`);
+    const response = await apiClient.get(`/mails/detail/threads?query=${query}&maxResults=30`);
     return response.data;
   } catch (error: any) {
     console.error("Error getting email threads:", error);
@@ -230,7 +230,8 @@ export const useEmailThreads = (query: string) => {
 // Fetch thread messages for a specific threadId
 const fetchThreadMessages = async (threadId: string): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get(`/mails/detail/threads?query=in:inbox&maxResults=10&threadId=${threadId}`);
+    // Use the dedicated thread endpoint that gets messages directly from Gmail thread API
+    const response = await apiClient.get(`/mails/thread/${threadId}`);
     return response.data;
   } catch (error: any) {
     console.error("Error getting thread messages:", error);
@@ -333,7 +334,7 @@ export const spamOperation = async (options: SpamOptions): Promise<any> => {
 // Fetch functions for different email types
 const fetchSentThreads = async (): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get('/mails/sent?maxResults=20');
+    const response = await apiClient.get('/mails/sent?maxResults=30');
     return response.data;
   } catch (error: any) {
     console.error("Error getting sent threads:", error);
@@ -355,7 +356,7 @@ const fetchSentThreads = async (): Promise<ThreadsData> => {
 
 const fetchTrashThreads = async (): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get('/mails/trash?maxResults=20');
+    const response = await apiClient.get('/mails/trash?maxResults=30');
     return response.data;
   } catch (error: any) {
     console.error("Error getting trash threads:", error);
@@ -377,7 +378,7 @@ const fetchTrashThreads = async (): Promise<ThreadsData> => {
 
 const fetchSpamThreads = async (): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get('/mails/spam?maxResults=20');
+    const response = await apiClient.get('/mails/spam?maxResults=30');
     return response.data;
   } catch (error: any) {
     console.error("Error getting spam threads:", error);
@@ -399,7 +400,7 @@ const fetchSpamThreads = async (): Promise<ThreadsData> => {
 
 const fetchDraftThreads = async (): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get('/mails/detail/threads?query=in:draft&maxResults=20');
+    const response = await apiClient.get('/mails/detail/threads?query=in:draft&maxResults=30');
     return response.data;
   } catch (error: any) {
     console.error("Error getting draft threads:", error);
@@ -421,7 +422,7 @@ const fetchDraftThreads = async (): Promise<ThreadsData> => {
 
 const fetchUnreadThreads = async (): Promise<ThreadsData> => {
   try {
-    const response = await apiClient.get('/mails/detail/threads?query=is:unread&maxResults=20');
+    const response = await apiClient.get('/mails/detail/threads?query=is:unread&maxResults=30');
     return response.data;
   } catch (error: any) {
     console.error("Error getting unread threads:", error);

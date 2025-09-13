@@ -4,7 +4,7 @@ import { gmailApi } from "@/lib/server-api-client";
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const maxResults = parseInt(searchParams.get('maxResults') || '20');
+    const maxResults = parseInt(searchParams.get('maxResults') || '30');
 
     console.log('Fetching sent threads with maxResults:', maxResults);
 
