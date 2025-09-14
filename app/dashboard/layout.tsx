@@ -2,19 +2,9 @@
 
 import { NotSignedUp } from "@/components/NotSignedUp";
 import { useAuth } from "@clerk/nextjs";
-import {
-  SidebarProvider,
-  SidebarInset,
-} from "@/components/ui/sidebar";
-import AppSidebar from "@/components/dashboard_components/AppSidebar";
 import { useState, cloneElement, isValidElement } from "react";
-import KBar from "@/components/kbar";
-import Header from "@/components/dashboard_components/Header";
-import { ActiveThemeProvider } from "@/components/ActiveTheme";
-import { useTheme } from "next-themes";
 
 export default function DashboardLayout({
-  activeThemeValue,
   children,
 }: {
   activeThemeValue: string;
@@ -22,7 +12,6 @@ export default function DashboardLayout({
 }) {
   const { isSignedIn, isLoaded } = useAuth();
   const [activeTab, setActiveTab] = useState("inbox");
-  const { resolvedTheme } = useTheme();
 
   // Show loading state while authentication is being checked
   if (!isLoaded) {
@@ -44,28 +33,16 @@ export default function DashboardLayout({
 
   // Show dashboard content if user is authenticated
   return (
-    <ActiveThemeProvider initialTheme={activeThemeValue}>
-      <KBar>
-        <SidebarProvider>
-          <div className="flex h-screen w-full">
-            <AppSidebar />
-            <SidebarInset className="flex-1">
-              <div className="flex flex-col h-full">
-                {/* Main Content */}
-                <main className="flex-1 overflow-auto p-6">
-                  <Header />
-                  {isValidElement(children)
-                    ? cloneElement(children as React.ReactElement<any>, {
-                        activeTab,
-                        onTabChange: setActiveTab,
-                      })
-                    : children}
-                </main>
-              </div>
-            </SidebarInset>
-          </div>
-        </SidebarProvider>
-      </KBar>
-    </ActiveThemeProvider>
+    <>
+      {/* Main Content */}
+      <main className="">
+        {isValidElement(children)
+          ? cloneElement(children as React.ReactElement<any>, {
+              activeTab,
+              onTabChange: setActiveTab,
+            })
+          : children}
+      </main>
+    </>
   );
 }

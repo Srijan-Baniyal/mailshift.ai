@@ -10,7 +10,7 @@ import {
   trashOperation,
   spamOperation,
 } from "@/lib/queries";
-import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useTheme } from "next-themes";
 import sanitizeHtml from "sanitize-html";
 import { Input } from "@/components/ui/input";
@@ -33,9 +33,10 @@ import {
   RotateCcw,
   XCircle,
   Inbox,
-  MessageSquare,
-  Image,
+  Image as ImageIcon,
   FileText,
+  Search,
+  X,
 } from "lucide-react";
 
 interface EmailDashboardProps {
@@ -60,6 +61,7 @@ export default function EmailDashboard({
   const [shouldLoadImages, setShouldLoadImages] = useState(false);
   const [blockedImagesCount, setBlockedImagesCount] = useState(0);
   const [search, setSearch] = useState("");
+  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const autoMarkAsReadTimerRef = useRef<NodeJS.Timeout | null>(null);
   const [autoMarkedAsRead, setAutoMarkedAsRead] = useState<Set<string>>(
     new Set()
@@ -74,14 +76,16 @@ export default function EmailDashboard({
   // Filter threads based on search
   const threadsDataSuccess = threadsData?.success ? threadsData.data : null;
   const allThreads = threadsDataSuccess?.threads || [];
-  
+
   // Apply search filter if search term exists
-  const filteredThreads = search ? 
-    allThreads.filter((thread: EmailThread) => 
-      thread.subject?.toLowerCase().includes(search.toLowerCase()) ||
-      thread.snippet?.toLowerCase().includes(search.toLowerCase()) ||
-      thread.latestFrom?.toLowerCase().includes(search.toLowerCase())
-    ) : allThreads;
+  const filteredThreads = search
+    ? allThreads.filter(
+        (thread: EmailThread) =>
+          thread.subject?.toLowerCase().includes(search.toLowerCase()) ||
+          thread.snippet?.toLowerCase().includes(search.toLowerCase()) ||
+          thread.latestFrom?.toLowerCase().includes(search.toLowerCase())
+      )
+    : allThreads;
 
   // Debug logging to understand data structure
   console.log("EmailDashboard Debug:", {
@@ -148,12 +152,14 @@ export default function EmailDashboard({
   ) => {
     try {
       await trashOperation({ threadId, action });
-      
-      const successMessage = 
-        action === "move_to_trash" ? "Moved to trash" :
-        action === "restore_from_trash" ? "Restored from trash" :
-        "Permanently deleted";
-        
+
+      const successMessage =
+        action === "move_to_trash"
+          ? "Moved to trash"
+          : action === "restore_from_trash"
+          ? "Restored from trash"
+          : "Permanently deleted";
+
       toast.success(successMessage);
       refetchThreads();
     } catch (error) {
@@ -257,41 +263,50 @@ export default function EmailDashboard({
   return (
     <div className="space-y-8">
       {/* Email Management Section */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <CardTitle className="text-2xl font-bold">
+      <Card className="shadow-xl bg-gradient-to-br from-card to-card/80">
+        <CardHeader className="pb-4 border-b">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <CardTitle className="text-3xl font-bold">
               {title}
-              <Badge
-                variant="secondary"
-                className="ml-3"
-              >
+              <Badge variant="secondary" className="ml-4 text-base px-4 py-2">
                 {filteredThreads.length} /{" "}
                 {threadsDataSuccess?.totalThreads || 0}
               </Badge>
             </CardTitle>
 
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 sm:w-80">
+            <div className="flex items-center gap-4">
+              <div className="relative flex-1 sm:w-96">
                 <Input
                   placeholder="Search conversations..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+                    if (e.key === "Enter") {
                       // For search functionality in EmailDashboard, we'll use local filtering
                       // instead of calling refetchThreads with search parameters
                       // This maintains compatibility with all page types
                     }
                   }}
-                  className="pl-10"
+                  className="pl-12 text-base py-3 shadow-lg"
                 />
+                <Button
+                  onClick={() => {
+                    /* Search functionality */
+                  }}
+                  disabled={threadsLoading}
+                  variant="ghost"
+                  size="icon"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 h-8 w-8"
+                >
+                  <Search className="h-5 w-5" />
+                </Button>
               </div>
               <Button
                 onClick={() => refetchThreads()}
                 disabled={threadsLoading}
                 variant="outline"
-                size="sm"
+                size="lg"
+                className="font-semibold shadow-lg hover:shadow-xl transition-all duration-300 bg-transparent"
               >
                 {threadsLoading ? "Refreshing..." : "Refresh"}
               </Button>
@@ -299,291 +314,335 @@ export default function EmailDashboard({
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="grid grid-cols-1 lg:grid-cols-5 min-h-[600px]">
-            {/* Email List */}
-            <div className="lg:col-span-2 border-r">
-              <div className="h-[600px] overflow-y-auto">
-                <div className="p-4 space-y-1">
-                  {threadsLoading && (
+          <div className="p-6">
+            {threadsLoading && (
+              <div className="space-y-6">
+                {[...Array(5)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="p-6 rounded-2xl bg-muted animate-pulse shadow-lg"
+                  >
                     <div className="space-y-4">
-                      {[...Array(5)].map((_, i) => (
-                        <div
-                          key={i}
-                          className="p-4 rounded-xl bg-muted animate-pulse"
-                        >
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <div className="h-4 bg-muted-foreground/20 rounded-full w-32"></div>
-                              <div className="h-3 bg-muted-foreground/20 rounded-full w-16"></div>
-                            </div>
-                            <div className="h-5 bg-muted-foreground/20 rounded-full w-3/4"></div>
-                            <div className="h-3 bg-muted-foreground/20 rounded-full w-full"></div>
-                          </div>
-                        </div>
-                      ))}
+                      <div className="flex items-center justify-between">
+                        <div className="h-5 bg-muted-foreground/20 rounded-full w-40"></div>
+                        <div className="h-4 bg-muted-foreground/20 rounded-full w-20"></div>
+                      </div>
+                      <div className="h-6 bg-muted-foreground/20 rounded-full w-3/4"></div>
+                      <div className="h-4 bg-muted-foreground/20 rounded-full w-full"></div>
                     </div>
-                  )}
+                  </div>
+                ))}
+              </div>
+            )}
 
-                  {filteredThreads.map((thread: EmailThread) => {
-                    // Check if the current selected message is part of this thread
-                    const isActive =
-                      selectedMessage &&
-                      thread.messages.some((m) => m.id === selectedMessageId);
-                    const senderName = thread.latestFrom.includes("<")
-                      ? thread.latestFrom.split("<")[0].trim().replace(/"/g, "")
-                      : thread.latestFrom;
+            <div className="space-y-4">
+              {filteredThreads.map((thread: EmailThread) => {
+                const isActive =
+                  selectedMessage &&
+                  thread.messages.some((m) => m.id === selectedMessageId);
+                const senderName = thread.latestFrom.includes("<")
+                  ? thread.latestFrom.split("<")[0].trim().replace(/"/g, "")
+                  : thread.latestFrom;
 
-                    return (
-                      <div
-                        key={thread.threadId}
-                        className={`group relative p-4 rounded-lg border transition-all duration-200 hover:shadow-sm ${
-                          isActive
-                            ? "bg-accent border-primary/20 shadow-sm"
-                            : "border-border hover:bg-accent/50"
-                        }`}
-                      >
-                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-1 bg-background p-1 rounded-md border">
-                          {/* Read/Unread actions for inbox and spam */}
-                          {(activeTab === "inbox" || activeTab === "spam") &&
-                            (thread.hasUnread ? (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleMarkAsRead(thread.threadId);
-                                }}
-                                className="h-7 w-7"
-                                title="Mark as read"
-                              >
-                                <MailOpen className="h-4 w-4" />
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleMarkAsUnread(thread.threadId);
-                                }}
-                                className="h-7 w-7"
-                                title="Mark as unread"
-                              >
-                                <Mail className="h-4 w-4" />
-                              </Button>
-                            ))}
+                return (
+                  <div
+                    key={thread.threadId}
+                    className={`group relative p-6 rounded-2xl border transition-all duration-300 hover:shadow-xl cursor-pointer bg-gradient-to-r from-card to-card/80 ${
+                      isActive
+                        ? "bg-accent border-primary/30 shadow-xl scale-[1.02]"
+                        : "border-border hover:bg-accent/30 hover:scale-[1.01]"
+                    }`}
+                    onClick={() => {
+                      const latestMessage = thread.messages[0];
+                      handleGetFullMessage(latestMessage.id);
+                      setIsEmailDialogOpen(true);
+                    }}
+                  >
+                    <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-2 bg-background/90 backdrop-blur-sm p-2 rounded-xl border shadow-lg">
+                      {/* Read/Unread actions for inbox and spam */}
+                      {(activeTab === "inbox" || activeTab === "spam") &&
+                        (thread.hasUnread ? (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMarkAsRead(thread.threadId);
+                            }}
+                            className="h-7 w-7"
+                            title="Mark as read"
+                          >
+                            <MailOpen className="h-4 w-4" />
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMarkAsUnread(thread.threadId);
+                            }}
+                            className="h-7 w-7"
+                            title="Mark as unread"
+                          >
+                            <Mail className="h-4 w-4" />
+                          </Button>
+                        ))}
 
-                          {/* Trash actions */}
-                          {activeTab === "inbox" && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
+                      {/* Trash actions */}
+                      {activeTab === "inbox" && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleTrashOperation(
+                              thread.threadId,
+                              "move_to_trash"
+                            );
+                          }}
+                          className="h-7 w-7"
+                          title="Move to trash"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+
+                      {activeTab === "trash" && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleTrashOperation(
+                                thread.threadId,
+                                "restore_from_trash"
+                              );
+                            }}
+                            className="h-7 w-7"
+                            title="Restore from trash"
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (
+                                confirm(
+                                  "Are you sure you want to permanently delete this email? This action cannot be undone."
+                                )
+                              ) {
                                 handleTrashOperation(
                                   thread.threadId,
-                                  "move_to_trash"
+                                  "permanent_delete"
                                 );
-                              }}
-                              className="h-7 w-7"
-                              title="Move to trash"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
+                              }
+                            }}
+                            className="h-7 w-7"
+                            title="Permanently delete"
+                          >
+                            <XCircle className="h-4 w-4" />
+                          </Button>
+                        </>
+                      )}
 
-                          {activeTab === "trash" && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleTrashOperation(
-                                    thread.threadId,
-                                    "restore_from_trash"
-                                  );
-                                }}
-                                className="h-7 w-7"
-                                title="Restore from trash"
-                              >
-                                <RotateCcw className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (confirm("Are you sure you want to permanently delete this email? This action cannot be undone.")) {
-                                    handleTrashOperation(
-                                      thread.threadId,
-                                      "permanent_delete"
-                                    );
-                                  }
-                                }}
-                                className="h-7 w-7"
-                                title="Permanently delete"
-                              >
-                                <XCircle className="h-4 w-4" />
-                              </Button>
-                            </>
-                          )}
-
-                          {/* Spam actions */}
-                          {activeTab === "inbox" && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSpamOperation(
-                                  thread.threadId,
-                                  "mark_as_spam"
-                                );
-                              }}
-                              className="h-7 w-7"
-                              title="Mark as spam"
-                            >
-                              <AlertTriangle className="h-4 w-4" />
-                            </Button>
-                          )}
-
-                          {activeTab === "spam" && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSpamOperation(
-                                  thread.threadId,
-                                  "unmark_as_spam"
-                                );
-                              }}
-                              className="h-7 w-7"
-                              title="Not spam"
-                            >
-                              <RotateCcw className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-
-                        <button
-                          onClick={() => {
-                            // Select the latest message in the thread
-                            const latestMessage = thread.messages[0]; // First message is latest due to sorting
-                            handleGetFullMessage(latestMessage.id);
+                      {/* Spam actions */}
+                      {activeTab === "inbox" && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSpamOperation(
+                              thread.threadId,
+                              "mark_as_spam"
+                            );
                           }}
-                          className="w-full text-left"
+                          className="h-7 w-7"
+                          title="Mark as spam"
                         >
-                          <div className="space-y-3 pr-8">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3 flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <p className="text-sm font-semibold truncate text-foreground">
-                                    {senderName}
-                                  </p>
-                                  {thread.hasUnread && (
-                                    <div className="w-2 h-2 bg-primary rounded-full flex-shrink-0" />
-                                  )}
-                                  {thread.messageCount > 1 && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="text-xs px-2 py-0 h-5"
-                                    >
-                                      {thread.messageCount}
-                                    </Badge>
-                                  )}
-                                </div>
-                              </div>
-                              <p className="text-xs text-muted-foreground flex-shrink-0 font-medium">
-                                {thread.latestDate
-                                  ? new Date(
-                                      thread.latestDate
-                                    ).toLocaleDateString("en-US", {
-                                      month: "short",
-                                      day: "numeric",
-                                    })
-                                  : ""}
-                              </p>
-                            </div>
+                          <AlertTriangle className="h-4 w-4" />
+                        </Button>
+                      )}
 
-                            <div className="space-y-2">
-                              <p className="text-sm font-medium text-foreground truncate leading-tight">
-                                {thread.subject || "(No Subject)"}
-                              </p>
-                              <p className="text-xs text-muted-foreground truncate leading-relaxed">
-                                {sanitizeHtml(thread.snippet)}
-                              </p>
-                              {thread.messageCount > 1 && (
-                                <div className="flex items-center gap-2 pt-1">
-                                  <div className="text-xs text-primary font-medium">
-                                    {thread.messageCount} messages
-                                  </div>
-                                  {thread.summary.unreadCount > 0 && (
-                                    <>
-                                      <span className="text-xs text-muted-foreground">
-                                        •
-                                      </span>
-                                      <div className="text-xs text-orange-500 font-medium">
-                                        {thread.summary.unreadCount} unread
-                                      </div>
-                                    </>
-                                  )}
-                                </div>
-                              )}
-                            </div>
+                      {activeTab === "spam" && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSpamOperation(
+                              thread.threadId,
+                              "unmark_as_spam"
+                            );
+                          }}
+                          className="h-7 w-7"
+                          title="Not spam"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="space-y-4 pr-12">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                          <div className="flex items-center gap-3">
+                            <p className="text-lg font-bold truncate text-foreground">
+                              {senderName}
+                            </p>
+                            {thread.hasUnread && (
+                              <div className="w-3 h-3 bg-primary rounded-full flex-shrink-0 animate-pulse" />
+                            )}
+                            {thread.messageCount > 1 && (
+                              <Badge
+                                variant="secondary"
+                                className="text-sm px-3 py-1 h-6 font-semibold"
+                              >
+                                {thread.messageCount}
+                              </Badge>
+                            )}
                           </div>
-                        </button>
-                      </div>
-                    );
-                  })}
-
-                  {filteredThreads.length === 0 && !threadsLoading && (
-                    <div className="text-center py-16 space-y-4">
-                      <div className="w-24 h-24 mx-auto bg-accent rounded-full flex items-center justify-center">
-                        <Inbox className="w-12 h-12 text-muted-foreground" />
-                      </div>
-                      <div className="space-y-2">
-                        <h3 className="text-lg font-semibold text-foreground">
-                          No conversations found
-                        </h3>
-                        <p className="text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                          {search
-                            ? "Try a different search term"
-                            : `Your ${title.toLowerCase()} appears to be empty or try refreshing`}
+                        </div>
+                        <p className="text-sm text-muted-foreground flex-shrink-0 font-semibold">
+                          {thread.latestDate
+                            ? new Date(thread.latestDate).toLocaleDateString(
+                                "en-US",
+                                {
+                                  month: "short",
+                                  day: "numeric",
+                                }
+                              )
+                            : ""}
                         </p>
                       </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
 
-            {/* Email Content */}
-            <div className="lg:col-span-3">
-              {!selectedMessage && !messageLoading && (
-                <div className="h-[600px] flex items-center justify-center p-8">
-                  <div className="text-center space-y-6">
-                    <div className="w-24 h-24 mx-auto bg-accent rounded-full flex items-center justify-center">
-                      <MessageSquare className="w-12 h-12 text-muted-foreground" />
+                      <div className="space-y-3">
+                        <p className="text-lg font-semibold text-foreground truncate leading-tight">
+                          {thread.subject || "(No Subject)"}
+                        </p>
+                        <p className="text-base text-muted-foreground truncate leading-relaxed">
+                          {sanitizeHtml(thread.snippet)}
+                        </p>
+                        {thread.messageCount > 1 && (
+                          <div className="flex items-center gap-3 pt-2">
+                            <div className="text-sm text-primary font-semibold">
+                              {thread.messageCount} messages
+                            </div>
+                            {thread.summary.unreadCount > 0 && (
+                              <>
+                                <span className="text-sm text-muted-foreground">
+                                  •
+                                </span>
+                                <div className="text-sm text-orange-500 font-semibold">
+                                  {thread.summary.unreadCount} unread
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="space-y-3">
-                      <h3 className="text-xl font-semibold text-foreground">
-                        Ready to dive into your emails?
-                      </h3>
-                      <p className="text-muted-foreground max-w-md mx-auto leading-relaxed">
-                        Select any conversation from the left to start reading
-                        and managing your messages
-                      </p>
-                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredThreads.length === 0 && !threadsLoading && (
+                <div className="text-center py-24 space-y-6">
+                  <div className="w-32 h-32 mx-auto bg-accent rounded-full flex items-center justify-center">
+                    <Inbox className="w-16 h-16 text-muted-foreground" />
+                  </div>
+                  <div className="space-y-3">
+                    <h3 className="text-2xl font-bold text-foreground">
+                      No conversations found
+                    </h3>
+                    <p className="text-lg text-muted-foreground max-w-md mx-auto leading-relaxed">
+                      {search
+                        ? "Try a different search term"
+                        : `Your ${title.toLowerCase()} appears to be empty or try refreshing`}
+                    </p>
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Email Dialog - Modern Fullscreen Design */}
+      {isEmailDialogOpen && (
+        <div
+          className="fixed top-0 left-0 right-0 bottom-0 w-screen h-screen min-h-screen bg-black/50 backdrop-blur-md z-50 animate-in fade-in-0 duration-300"
+          style={{ minHeight: "100vh", minWidth: "100vw" }}
+        >
+          <div className="h-full w-full flex items-center justify-center p-4">
+            <div className="w-full h-full max-w-7xl bg-background rounded-2xl shadow-2xl animate-in slide-in-from-bottom-4 duration-500 flex flex-col overflow-hidden">
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b bg-card">
+                <div className="flex items-center gap-4">
+                  <h1 className="text-2xl font-bold text-foreground">
+                    {selectedMessage
+                      ? extractHeaders(selectedMessage).subject || "No Subject"
+                      : "Loading Subject ... "}
+                  </h1>
+                  {selectedMessage?.labelIds?.includes("UNREAD") && (
+                    <div className="flex items-center gap-2 text-orange-600 animate-in slide-in-from-left-2 duration-300">
+                      <Mail className="w-4 h-4" />
+                      <span className="text-sm font-medium">Unread</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {selectedMessage && (
+                    <>
+                      {selectedMessage.labelIds?.includes("UNREAD") ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            selectedMessage.threadId &&
+                            handleMarkAsRead(selectedMessage.threadId)
+                          }
+                          className="bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-800/30 border-green-200 dark:border-green-800 transition-all duration-200"
+                        >
+                          <MailOpen className="h-4 w-4 mr-2 text-green-600" />
+                          Mark as Read
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            selectedMessage.threadId &&
+                            handleMarkAsUnread(selectedMessage.threadId)
+                          }
+                          className="bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/20 dark:hover:bg-orange-800/30 border-orange-200 dark:border-orange-800 transition-all duration-200"
+                        >
+                          <Mail className="h-4 w-4 mr-2 text-orange-600" />
+                          Mark as Unread
+                        </Button>
+                      )}
+                    </>
+                  )}
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsEmailDialogOpen(false)}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
 
               {messageLoading && (
-                <div className="h-[600px] flex items-center justify-center">
+                <div className="flex-1 flex items-center justify-center">
                   <div className="text-center space-y-6">
-                    <div className="w-12 h-12 mx-auto border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    <div className="w-16 h-16 mx-auto border-2 border-primary border-t-transparent rounded-full animate-spin" />
                     <div className="space-y-2">
                       <p className="text-lg font-semibold text-foreground">
                         Loading conversation
@@ -597,10 +656,11 @@ export default function EmailDashboard({
               )}
 
               {selectedMessage && (
-                <div className="h-[600px] overflow-y-auto">
+                <div className="flex-1 overflow-y-auto p-6">
                   {(() => {
                     const headers = extractHeaders(selectedMessage);
                     const { text, html } = extractEmailBody(selectedMessage);
+                    const attachments = extractAttachments(selectedMessage);
 
                     let processedHtml = "";
                     let hasBlockedImages = false;
@@ -624,132 +684,93 @@ export default function EmailDashboard({
                     }
 
                     return (
-                      <div className="p-6 space-y-6">
-                        {/* Email Header */}
-                        <div className="space-y-6">
-                          {autoMarkTimerActive &&
-                            selectedMessage.labelIds?.includes("UNREAD") && (
-                              <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-3 border border-blue-200 dark:border-blue-800">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
-                                  <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                                    Will automatically mark as read in 5
-                                    seconds...
-                                  </p>
-                                </div>
-                              </div>
-                            )}
-
-                          <div className="space-y-4">
-                            <div className="flex items-start justify-between gap-4">
-                              <div className="flex-1 min-w-0">
-                                <h1 className="text-2xl font-bold leading-tight text-foreground">
-                                  {headers.subject || "(No Subject)"}
-                                </h1>
-                              </div>
-                              <div className="flex gap-2 flex-shrink-0">
-                                {selectedMessage.labelIds?.includes(
-                                  "UNREAD"
-                                ) ? (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                      selectedMessage.threadId &&
-                                      handleMarkAsRead(selectedMessage.threadId)
-                                    }
-                                    className="bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-800/30 border-green-200 dark:border-green-800"
-                                  >
-                                    <MailOpen className="h-4 w-4 mr-2 text-green-600" />
-                                    Mark as Read
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                      selectedMessage.threadId &&
-                                      handleMarkAsUnread(
-                                        selectedMessage.threadId
-                                      )
-                                    }
-                                    className="bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/20 dark:hover:bg-orange-800/30 border-orange-200 dark:border-orange-800"
-                                  >
-                                    <Mail className="h-4 w-4 mr-2 text-orange-600" />
-                                    Mark as Unread
-                                  </Button>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="border rounded-lg p-4 space-y-4 border-border">
-                              <div className="space-y-2">
-                                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                  From
-                                </div>
-                                <p className="font-medium text-foreground">
-                                  {headers.from}
+                      <div className="space-y-6">
+                        {/* Auto Mark Timer */}
+                        {autoMarkTimerActive &&
+                          selectedMessage.labelIds?.includes("UNREAD") && (
+                            <div className="bg-blue-50 dark:bg-blue-950/30 rounded-xl p-4 border border-blue-200 dark:border-blue-800">
+                              <div className="flex items-center gap-3">
+                                <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+                                <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                                  Will automatically mark as read in 5
+                                  seconds...
                                 </p>
                               </div>
-
-                              {headers.to && (
-                                <div className="space-y-2">
-                                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                    To
-                                  </div>
-                                  <p className="text-muted-foreground truncate">
-                                    {headers.to}
-                                  </p>
-                                </div>
-                              )}
-
-                              <div className="space-y-2">
-                                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                  Received
-                                </div>
-                                <p className="text-sm font-medium text-muted-foreground">
-                                  {headers.date
-                                    ? new Date(headers.date).toLocaleDateString(
-                                        "en-US",
-                                        {
-                                          weekday: "long",
-                                          year: "numeric",
-                                          month: "long",
-                                          day: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        }
-                                      )
-                                    : "Unknown"}
-                                </p>
-                              </div>
-
-                              {/* Show conversation indicator if this email has threads */}
-                              {hasConversation && (
-                                <div className="pt-3 border-t border-border">
-                                  <div className="space-y-2">
-                                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                      Thread
-                                    </div>
-                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary">
-                                      <span className="text-sm font-medium text-foreground">
-                                        {threadMessages.length} messages in
-                                        conversation
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
                             </div>
+                          )}
+
+                        {/* Email Header Card */}
+                        <div className="border rounded-xl p-6 space-y-4 border-border bg-card/50">
+                          <div className="space-y-2">
+                            <p className="font-medium text-foreground text-base">
+                              <span className="text-muted-foreground">
+                                From:
+                              </span>{" "}
+                              {headers.from}
+                            </p>
                           </div>
+
+                          {headers.to && (
+                            <div className="space-y-2">
+                              <p className="text-foreground text-base">
+                                <span className="text-muted-foreground">
+                                  To:
+                                </span>{" "}
+                                {headers.to}
+                              </p>
+                            </div>
+                          )}
+
+                          <div className="space-y-2">
+                            <p className="text-foreground text-base">
+                              <span className="text-muted-foreground">
+                                Received on:
+                              </span>{" "}
+                              {headers.date
+                                ? new Date(headers.date).toLocaleDateString(
+                                    "en-US",
+                                    {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                    }
+                                  ) +
+                                  " at " +
+                                  new Date(headers.date).toLocaleTimeString(
+                                    "en-US",
+                                    {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                      hour12: true,
+                                    }
+                                  )
+                                : "Unknown"}
+                            </p>
+                          </div>
+
+                          {hasConversation && (
+                            <div className="pt-4 border-t border-border">
+                              <div className="space-y-3">
+                                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                  Thread
+                                </div>
+                                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary">
+                                  <span className="text-sm font-medium text-foreground">
+                                    {threadMessages.length} messages in
+                                    conversation
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
 
                         {/* Image Loading Controls */}
                         {hasBlockedImages && (
-                          <div className="bg-amber-50 dark:bg-amber-950/20 rounded-lg p-5 border border-amber-200 dark:border-amber-800">
+                          <div className="bg-amber-50 dark:bg-amber-950/20 rounded-xl p-6 border border-amber-200 dark:border-amber-800">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-4">
-                                <Image className="w-6 h-6 text-muted-foreground" />
+                                <ImageIcon className="w-6 h-6 text-muted-foreground" />
                                 <div className="space-y-1">
                                   <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">
                                     Privacy Shield Active
@@ -777,14 +798,9 @@ export default function EmailDashboard({
                         )}
 
                         {/* Email Body */}
-                        <div className="space-y-4">
-                          <div className="text-center">
-                            <h3 className="text-lg font-semibold text-foreground">
-                              Message Content
-                            </h3>
-                          </div>
-                          <div className="border rounded-lg overflow-hidden border-border">
-                            <div className="p-6">
+                        <div className="space-y-6">
+                          <div className="border rounded-xl overflow-hidden border-border bg-card/30">
+                            <div className="p-8">
                               <div
                                 ref={emailBodyRef}
                                 className="prose dark:prose-invert max-w-none prose-lg"
@@ -801,73 +817,19 @@ export default function EmailDashboard({
                                   </pre>
                                 )}
                               </div>
-
-                              {/* Floating Read/Unread Toggle Button */}
-                              <div className="absolute bottom-4 right-4 z-10 opacity-80 hover:opacity-100 transition-opacity duration-200">
-                                <div className="group">
-                                  {selectedMessage.labelIds?.includes(
-                                    "UNREAD"
-                                  ) ? (
-                                    <Button
-                                      onClick={() => {
-                                        clearAutoMarkAsReadTimer(); // Clear auto-timer if user manually marks
-                                        selectedMessage.threadId &&
-                                          handleMarkAsRead(
-                                            selectedMessage.threadId
-                                          );
-                                      }}
-                                      className="bg-green-500 hover:bg-green-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 backdrop-blur-sm border border-green-400/30 hover:scale-105"
-                                      size="sm"
-                                      title={
-                                        autoMarkTimerActive
-                                          ? "Will auto-mark in 5s, or click to mark now"
-                                          : "Mark this email as read"
-                                      }
-                                    >
-                                      <MailOpen className="h-4 w-4 mr-2" />
-                                      Mark as Read
-                                      {autoMarkTimerActive && (
-                                        <div className="ml-2 w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                                      )}
-                                    </Button>
-                                  ) : (
-                                    <Button
-                                      onClick={() =>
-                                        selectedMessage.threadId &&
-                                        handleMarkAsUnread(
-                                          selectedMessage.threadId
-                                        )
-                                      }
-                                      className="bg-orange-500 hover:bg-red-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 backdrop-blur-sm border border-orange-400/30 hover:scale-105"
-                                      size="sm"
-                                      title="Mark this email as unread"
-                                    >
-                                      <Mail className="h-4 w-4 mr-2" />
-                                      Mark as Unread
-                                    </Button>
-                                  )}
-                                </div>
-                              </div>
                             </div>
                           </div>
                         </div>
 
                         {/* Attachments Section */}
                         {(() => {
-                          const attachments =
-                            extractAttachments(selectedMessage);
                           if (attachments.length === 0) {
                             return (
-                              <div className="space-y-4">
-                                <div className="text-center">
-                                  <h3 className="text-lg font-semibold text-foreground">
-                                    Attachments
-                                  </h3>
-                                </div>
-                                <div className="border rounded-lg p-6 text-center border-border">
-                                  <div className="space-y-3">
-                                    <FileText className="w-12 h-12 text-muted-foreground" />
-                                    <p className="text-sm text-muted-foreground">
+                              <div className="space-y-6">
+                                <div className="border rounded-xl p-8 text-center border-border bg-card/30">
+                                  <div className="space-y-4">
+                                    <FileText className="w-16 h-16 text-muted-foreground mx-auto" />
+                                    <p className="text-base text-muted-foreground">
                                       No attachments found
                                     </p>
                                   </div>
@@ -877,28 +839,23 @@ export default function EmailDashboard({
                           }
 
                           return (
-                            <div className="space-y-4">
-                              <div className="text-center">
-                                <h3 className="text-lg font-semibold text-foreground">
-                                  Attachments ({attachments.length})
-                                </h3>
-                              </div>
-                              <div className="border rounded-lg p-6 border-border">
-                                <div className="grid gap-4">
+                            <div className="space-y-6">
+                              <div className="border rounded-xl p-8 border-border bg-card/30">
+                                <div className="grid gap-6">
                                   {attachments.map((attachment, index) => (
                                     <div
                                       key={index}
-                                      className="flex items-center justify-between p-4 rounded-lg border border-border hover:shadow-sm transition-shadow"
+                                      className="flex items-center justify-between p-6 rounded-xl border border-border hover:shadow-sm transition-shadow bg-background/50"
                                     >
-                                      <div className="flex items-center gap-4">
-                                        <div className="w-12 h-12 bg-secondary rounded-lg flex items-center justify-center">
-                                          <FileText className="w-6 h-6" />
+                                      <div className="flex items-center gap-6">
+                                        <div className="w-16 h-16 bg-secondary rounded-xl flex items-center justify-center">
+                                          <FileText className="w-8 h-8" />
                                         </div>
                                         <div className="space-y-1">
-                                          <p className="text-sm font-semibold text-foreground">
+                                          <p className="text-base font-semibold text-foreground">
                                             {attachment.filename}
                                           </p>
-                                          <p className="text-xs text-muted-foreground">
+                                          <p className="text-sm text-muted-foreground">
                                             {attachment.mimeType} •{" "}
                                             {Math.round(attachment.size / 1024)}{" "}
                                             KB
@@ -974,9 +931,9 @@ export default function EmailDashboard({
 
                         {/* Thread Conversation Section */}
                         {hasConversation && (
-                          <div className="space-y-6 mt-8 pt-8 border-t border-border">
+                          <div className="space-y-6 mt-12 pt-8 border-t border-border">
                             <div className="text-center">
-                              <h3 className="text-xl font-bold text-foreground">
+                              <h3 className="text-2xl font-bold text-foreground">
                                 Conversation Thread
                               </h3>
                               <p className="text-sm text-muted-foreground mt-1">
@@ -985,7 +942,7 @@ export default function EmailDashboard({
                               </p>
                             </div>
 
-                            <div className="space-y-4 max-h-96 overflow-y-auto">
+                            <div className="space-y-6 max-h-[40vh] overflow-y-auto">
                               {/* Sort thread messages chronologically (oldest first) for conversation flow */}
                               {threadMessages
                                 .sort((a, b) => {
@@ -1014,20 +971,20 @@ export default function EmailDashboard({
                                   return (
                                     <div
                                       key={message.id}
-                                      className={`rounded-lg p-5 transition-all duration-300 shadow-sm hover:shadow-md ${
+                                      className={`rounded-xl p-6 transition-all duration-300 shadow-sm hover:shadow-md ${
                                         isCurrentMessage
                                           ? "bg-accent border-primary/20 border"
                                           : isUnread
                                           ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800"
-                                          : "border border-border"
+                                          : "border border-border bg-card/30"
                                       }`}
                                     >
-                                      <div className="flex items-start justify-between mb-3">
+                                      <div className="flex items-start justify-between mb-4">
                                         <div className="space-y-1">
-                                          <p className="text-sm font-bold text-foreground">
+                                          <p className="text-base font-bold text-foreground">
                                             {senderName}
                                           </p>
-                                          <p className="text-xs text-muted-foreground font-medium">
+                                          <p className="text-sm text-muted-foreground font-medium">
                                             {message.date
                                               ? new Date(
                                                   message.date
@@ -1054,12 +1011,12 @@ export default function EmailDashboard({
 
                                       {message.subject &&
                                         message.subject !== headers.subject && (
-                                          <p className="text-sm font-semibold mb-2 text-foreground">
+                                          <p className="text-sm font-semibold mb-3 text-foreground">
                                             {message.subject}
                                           </p>
                                         )}
 
-                                      <p className="text-sm text-muted-foreground leading-relaxed mb-3">
+                                      <p className="text-sm text-muted-foreground leading-relaxed mb-4">
                                         {sanitizeHtml(message.snippet)}
                                       </p>
 
@@ -1070,7 +1027,7 @@ export default function EmailDashboard({
                                           onClick={() =>
                                             handleGetFullMessage(message.id)
                                           }
-                                          className="text-xs h-7 hover:shadow-md transition-shadow"
+                                          className="text-xs h-8 hover:shadow-md transition-shadow"
                                         >
                                           View Message
                                         </Button>
@@ -1088,8 +1045,8 @@ export default function EmailDashboard({
               )}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
 
       {/* Toast Notifications */}
       <Toaster position="bottom-right" richColors />

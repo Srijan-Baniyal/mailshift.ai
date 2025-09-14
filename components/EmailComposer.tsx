@@ -4,7 +4,6 @@ import type React from "react";
 import { useState, useCallback, useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import TextAlign from "@tiptap/extension-text-align";
 import Color from "@tiptap/extension-color";
@@ -34,6 +33,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import {
   Send,
@@ -43,7 +57,6 @@ import {
   Italic,
   Underline as UnderlineIcon,
   LinkIcon,
-  ImageIcon,
   X,
   Plus,
   Minus,
@@ -117,8 +130,20 @@ export default function EmailComposer({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [showCc, setShowCc] = useState(!!initialData?.cc);
   const [showBcc, setShowBcc] = useState(!!initialData?.bcc);
-  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [showTextColorPicker, setShowTextColorPicker] = useState(false);
+  const [showHighlightColorPicker, setShowHighlightColorPicker] =
+    useState(false);
   const [showFontSizePicker, setShowFontSizePicker] = useState(false);
+  const [showLinkDialog, setShowLinkDialog] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkText, setLinkText] = useState("");
+  const [showTableDialog, setShowTableDialog] = useState(false);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableColumns, setTableColumns] = useState(3);
+  const [includeHeader, setIncludeHeader] = useState(true);
+  const [tableAlignment, setTableAlignment] = useState<
+    "left" | "center" | "right"
+  >("center");
 
   // Rich text editor
   const editor = useEditor({
@@ -138,7 +163,7 @@ export default function EmailComposer({
       FontFamily,
       FontSize,
       TextAlign.configure({
-        types: ['heading', 'paragraph'],
+        types: ["heading", "paragraph"],
       }),
       Highlight.configure({
         multicolor: true,
@@ -148,39 +173,52 @@ export default function EmailComposer({
       Superscript,
       BulletList.configure({
         HTMLAttributes: {
-          class: 'list-disc list-inside',
+          class: "list-disc list-inside",
         },
       }),
       OrderedList.configure({
         HTMLAttributes: {
-          class: 'list-decimal list-inside',
+          class: "list-decimal list-inside",
         },
       }),
       ListItem,
       Blockquote.configure({
         HTMLAttributes: {
-          class: 'border-l-4 border-gray-300 pl-4 italic',
+          class: "border-l-4 border-gray-300 pl-4 italic",
         },
       }),
       HorizontalRule.configure({
         HTMLAttributes: {
-          class: 'my-4 border-gray-300',
+          class: "my-4 border-gray-300",
         },
       }),
       CodeBlock.configure({
         HTMLAttributes: {
-          class: 'bg-gray-100 dark:bg-gray-800 p-4 rounded-lg font-mono text-sm',
+          class:
+            "bg-gray-100 dark:bg-gray-800 p-4 rounded-lg font-mono text-sm",
         },
       }),
       Table.configure({
         resizable: true,
-      }),
-      TableRow,
-      TableHeader,
-      TableCell,
-      Image.configure({
         HTMLAttributes: {
-          class: "max-w-full h-auto rounded-lg",
+          class:
+            "table-auto border-collapse border border-gray-300 dark:border-gray-600 w-full max-w-full",
+        },
+      }),
+      TableRow.configure({
+        HTMLAttributes: {
+          class: "border border-gray-300 dark:border-gray-600",
+        },
+      }),
+      TableHeader.configure({
+        HTMLAttributes: {
+          class:
+            "border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 font-semibold p-3",
+        },
+      }),
+      TableCell.configure({
+        HTMLAttributes: {
+          class: "border border-gray-300 dark:border-gray-600 p-3",
         },
       }),
       Link.configure({
@@ -190,12 +228,12 @@ export default function EmailComposer({
         },
       }),
       Placeholder.configure({
-        placeholder: 'Start composing your email...',
+        placeholder: "Start composing your email...",
       }),
       CharacterCount,
       Focus.configure({
-        className: 'has-focus',
-        mode: 'all',
+        className: "has-focus",
+        mode: "all",
       }),
       Typography,
       Emoji.configure({
@@ -205,17 +243,17 @@ export default function EmailComposer({
     content: initialData?.message || "",
     onUpdate: ({ editor }) => {
       setHasUnsavedChanges(true);
-      
+
       // Auto-formatting features
-      const { state, dispatch } = editor.view;
+      const { state } = editor.view;
       const { selection } = state;
       const { $from } = selection;
-      
+
       // Auto-convert URLs to links
       if (selection.empty) {
-        const textBefore = $from.nodeBefore?.textContent || '';
+        const textBefore = $from.nodeBefore?.textContent || "";
         const urlRegex = /(https?:\/\/[^\s]+)/g;
-        
+
         if (urlRegex.test(textBefore)) {
           setTimeout(() => {
             const currentContent = editor.getHTML();
@@ -264,18 +302,26 @@ export default function EmailComposer({
   // Click outside to close dropdowns
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (showColorPicker || showFontSizePicker) {
+      if (
+        showTextColorPicker ||
+        showHighlightColorPicker ||
+        showFontSizePicker
+      ) {
         const target = event.target as HTMLElement;
-        if (!target.closest('.relative')) {
-          setShowColorPicker(false);
+        if (
+          !target.closest(".color-picker-container") &&
+          !target.closest(".font-picker-container")
+        ) {
+          setShowTextColorPicker(false);
+          setShowHighlightColorPicker(false);
           setShowFontSizePicker(false);
         }
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showColorPicker, showFontSizePicker]);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showTextColorPicker, showHighlightColorPicker, showFontSizePicker]);
 
   const saveDraft = async () => {
     if (!editor || isSavingDraft) return;
@@ -423,19 +469,79 @@ export default function EmailComposer({
     setHasUnsavedChanges(true);
   }, []);
 
-  const insertImage = useCallback(() => {
-    const url = window.prompt("Enter image URL:");
-    if (url && editor) {
-      editor.chain().focus().setImage({ src: url }).run();
-    }
+  const insertLink = useCallback(() => {
+    const selection = editor?.state.selection;
+    const selectedText = editor?.state.doc.textBetween(
+      selection?.from || 0,
+      selection?.to || 0
+    );
+
+    setLinkText(selectedText || "");
+    setLinkUrl("");
+    setShowLinkDialog(true);
   }, [editor]);
 
-  const insertLink = useCallback(() => {
-    const url = window.prompt("Enter URL:");
-    if (url && editor) {
-      editor.chain().focus().setLink({ href: url }).run();
+  const handleInsertLink = () => {
+    if (!linkUrl.trim() || !editor) return;
+
+    if (linkText.trim()) {
+      // Insert new text with link
+      editor
+        .chain()
+        .focus()
+        .insertContent(
+          `<a href="${linkUrl}" class="text-blue-500 underline">${linkText}</a>`
+        )
+        .run();
+    } else {
+      // Apply link to current selection
+      editor.chain().focus().setLink({ href: linkUrl }).run();
     }
-  }, [editor]);
+
+    setShowLinkDialog(false);
+    setLinkUrl("");
+    setLinkText("");
+  };
+
+  const handleInsertTable = () => {
+    if (!editor) return;
+
+    // Insert the table first
+    editor
+      .chain()
+      .focus()
+      .insertTable({
+        rows: tableRows,
+        cols: tableColumns,
+        withHeaderRow: includeHeader,
+      })
+      .run();
+
+    // Apply alignment styling after insertion
+    setTimeout(() => {
+      const alignmentClass =
+        tableAlignment === "center"
+          ? "mx-auto"
+          : tableAlignment === "right"
+          ? "ml-auto"
+          : "";
+
+      if (alignmentClass) {
+        // Find the last inserted table and add alignment class
+        const tableElement =
+          editor.view.dom.querySelector("table:last-of-type");
+        if (tableElement) {
+          tableElement.classList.add(alignmentClass);
+        }
+      }
+    }, 100);
+
+    setShowTableDialog(false);
+    setTableRows(3);
+    setTableColumns(3);
+    setIncludeHeader(true);
+    setTableAlignment("center");
+  };
 
   if (!editor || !isOpen) {
     return null;
@@ -649,67 +755,89 @@ export default function EmailComposer({
                       variant={editor.isActive("bold") ? "secondary" : "ghost"}
                       size="sm"
                       onClick={() => editor.chain().focus().toggleBold().run()}
-                      className="transition-all duration-150"
-                      title="Bold"
+                      className="transition-all duration-200 hover:scale-105"
+                      title="Bold (Ctrl+B)"
                     >
                       <Bold className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive("italic") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("italic") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleItalic().run()}
-                      className="transition-all duration-150"
-                      title="Italic"
+                      onClick={() =>
+                        editor.chain().focus().toggleItalic().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
+                      title="Italic (Ctrl+I)"
                     >
                       <Italic className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive("underline") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("underline") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleUnderline().run()}
-                      className="transition-all duration-150"
-                      title="Underline"
+                      onClick={() =>
+                        editor.chain().focus().toggleUnderline().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
+                      title="Underline (Ctrl+U)"
                     >
                       <UnderlineIcon className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive("strike") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("strike") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleStrike().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().toggleStrike().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Strikethrough"
                     >
                       <X className="w-4 h-4" />
                     </Button>
                   </div>
-                  
+
                   <Separator orientation="vertical" className="h-6 mx-2" />
-                  
+
                   {/* Font Size Control */}
-                  <div className="relative">
+                  <div className="relative font-picker-container">
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setShowFontSizePicker(!showFontSizePicker)}
-                      className="transition-all duration-150"
+                      className="transition-all duration-200 hover:scale-105"
                       title="Font Size"
                     >
                       <Type className="w-4 h-4 mr-1" />
                       <ChevronDown className="w-3 h-3" />
                     </Button>
                     {showFontSizePicker && (
-                      <div className="absolute top-full mt-2 left-0 bg-background border border-border rounded-lg shadow-lg z-10 p-2 min-w-[120px]">
-                        <div className="grid grid-cols-3 gap-1">
-                          {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72].map((size) => (
+                      <div className="absolute top-full mt-2 left-0 bg-background border border-border rounded-lg shadow-lg z-20 p-3 min-w-[200px] animate-in slide-in-from-top-2 duration-200">
+                        <div className="text-xs font-medium text-muted-foreground mb-2">
+                          Font Size
+                        </div>
+                        <div className="grid grid-cols-5 gap-1">
+                          {[
+                            8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36,
+                            48, 72,
+                          ].map((size) => (
                             <Button
                               key={size}
                               variant="ghost"
                               size="sm"
                               onClick={() => {
-                                editor.chain().focus().setFontSize(`${size}px`).run();
+                                editor
+                                  .chain()
+                                  .focus()
+                                  .setFontSize(`${size}px`)
+                                  .run();
                                 setShowFontSizePicker(false);
                               }}
-                              className="h-8 text-xs justify-center"
+                              className="h-8 text-xs justify-center hover:bg-accent transition-colors"
                             >
                               {size}
                             </Button>
@@ -718,182 +846,420 @@ export default function EmailComposer({
                       </div>
                     )}
                   </div>
-                  
-                  {/* Color Picker */}
-                  <div className="relative">
+
+                  {/* Text Color */}
+                  <div className="relative color-picker-container">
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setShowColorPicker(!showColorPicker)}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        setShowTextColorPicker(!showTextColorPicker)
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Text Color"
                     >
-                      <Palette className="w-4 h-4" />
+                      <Type className="w-4 h-4" />
+                      <div className="w-3 h-1 bg-current rounded-full mt-1"></div>
                     </Button>
-                    {showColorPicker && (
-                      <div className="absolute top-full mt-2 left-0 bg-background border border-border rounded-lg shadow-lg z-10 p-3">
-                        <div className="space-y-2">
-                          <div className="text-xs font-medium text-muted-foreground">Text Color</div>
-                          <div className="grid grid-cols-8 gap-1">
-                            {[
-                              '#000000', '#374151', '#6B7280', '#9CA3AF',
-                              '#EF4444', '#F97316', '#EAB308', '#22C55E',
-                              '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899',
-                              '#06B6D4', '#84CC16', '#F59E0B', '#10B981'
-                            ].map((color) => (
-                              <button
-                                key={color}
-                                onClick={() => {
-                                  editor.chain().focus().setColor(color).run();
-                                  setShowColorPicker(false);
-                                }}
-                                className="w-6 h-6 rounded border border-border hover:scale-110 transition-transform"
-                                style={{ backgroundColor: color }}
-                                title={color}
-                              />
-                            ))}
+                    {showTextColorPicker && (
+                      <div className="absolute top-full mt-2 left-0 bg-background border border-border rounded-xl shadow-xl z-20 p-4 animate-in slide-in-from-top-2 duration-300 min-w-[280px]">
+                        <div className="space-y-4">
+                          <div className="text-sm font-semibold text-foreground flex items-center gap-2">
+                            <Type className="w-4 h-4" />
+                            Text Color
                           </div>
-                          <div className="text-xs font-medium text-muted-foreground mt-3">Highlight Color</div>
-                          <div className="grid grid-cols-8 gap-1">
-                            {[
-                              '#FEF3C7', '#FED7AA', '#FECACA', '#DCFCE7',
-                              '#DBEAFE', '#E0E7FF', '#EDE9FE', '#FCE7F3',
-                              '#F0F9FF', '#ECFDF5', '#FFFBEB', '#F0FDF4'
-                            ].map((color) => (
-                              <button
-                                key={color}
-                                onClick={() => {
-                                  editor.chain().focus().setHighlight({ color }).run();
-                                  setShowColorPicker(false);
-                                }}
-                                className="w-6 h-6 rounded border border-border hover:scale-110 transition-transform"
-                                style={{ backgroundColor: color }}
-                                title={color}
-                              />
-                            ))}
+
+                          {/* Popular Colors */}
+                          <div className="space-y-3">
+                            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                              Popular
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {[
+                                { color: "#000000", name: "Black" },
+                                { color: "#374151", name: "Dark Gray" },
+                                { color: "#EF4444", name: "Red" },
+                                { color: "#3B82F6", name: "Blue" },
+                                { color: "#22C55E", name: "Green" },
+                                { color: "#F97316", name: "Orange" },
+                                { color: "#8B5CF6", name: "Purple" },
+                                { color: "#EC4899", name: "Pink" },
+                              ].map(({ color, name }) => (
+                                <button
+                                  key={color}
+                                  onClick={() => {
+                                    editor
+                                      .chain()
+                                      .focus()
+                                      .setColor(color)
+                                      .run();
+                                    setShowTextColorPicker(false);
+                                  }}
+                                  className="group relative w-8 h-8 rounded-full border-2 border-border hover:border-primary hover:scale-110 transition-all duration-200 shadow-md hover:shadow-lg"
+                                  style={{ backgroundColor: color }}
+                                  title={name}
+                                >
+                                  <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity text-xs font-medium text-muted-foreground whitespace-nowrap">
+                                    {name}
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Extended Palette */}
+                          <div className="space-y-3">
+                            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                              Extended Palette
+                            </div>
+                            <div className="grid grid-cols-8 gap-2">
+                              {[
+                                "#6B7280",
+                                "#9CA3AF",
+                                "#D1D5DB",
+                                "#F3F4F6",
+                                "#DC2626",
+                                "#F59E0B",
+                                "#EAB308",
+                                "#84CC16",
+                                "#10B981",
+                                "#06B6D4",
+                                "#0EA5E9",
+                                "#3B82F6",
+                                "#6366F1",
+                                "#8B5CF6",
+                                "#A855F7",
+                                "#D946EF",
+                                "#EC4899",
+                                "#F43F5E",
+                                "#E11D48",
+                                "#BE123C",
+                                "#92400E",
+                                "#78350F",
+                                "#451A03",
+                                "#1C1917",
+                              ].map((color) => (
+                                <button
+                                  key={color}
+                                  onClick={() => {
+                                    editor
+                                      .chain()
+                                      .focus()
+                                      .setColor(color)
+                                      .run();
+                                    setShowTextColorPicker(false);
+                                  }}
+                                  className="w-6 h-6 rounded-full border border-border/50 hover:border-primary hover:scale-110 transition-all duration-200 shadow-sm hover:shadow-md"
+                                  style={{ backgroundColor: color }}
+                                  title={color}
+                                />
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="pt-2 border-t border-border">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                editor.chain().focus().unsetColor().run();
+                                setShowTextColorPicker(false);
+                              }}
+                              className="w-full text-xs font-medium"
+                            >
+                              Remove Color
+                            </Button>
                           </div>
                         </div>
                       </div>
                     )}
                   </div>
-                  
+
+                  {/* Highlight Color */}
+                  <div className="relative color-picker-container">
+                    <Button
+                      variant={
+                        editor.isActive("highlight") ? "secondary" : "ghost"
+                      }
+                      size="sm"
+                      onClick={() =>
+                        setShowHighlightColorPicker(!showHighlightColorPicker)
+                      }
+                      className="transition-all duration-200 hover:scale-105"
+                      title="Highlight"
+                    >
+                      <Highlighter className="w-4 h-4" />
+                    </Button>
+                    {showHighlightColorPicker && (
+                      <div className="absolute top-full mt-2 left-0 bg-background border border-border rounded-xl shadow-xl z-20 p-4 animate-in slide-in-from-top-2 duration-300 min-w-[280px]">
+                        <div className="space-y-4">
+                          <div className="text-sm font-semibold text-foreground flex items-center gap-2">
+                            <Highlighter className="w-4 h-4" />
+                            Highlight Color
+                          </div>
+
+                          {/* Popular Highlights */}
+                          <div className="space-y-3">
+                            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                              Popular
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {[
+                                { color: "#FEF3C7", name: "Yellow" },
+                                { color: "#FED7AA", name: "Orange" },
+                                { color: "#FECACA", name: "Red" },
+                                { color: "#DCFCE7", name: "Green" },
+                                { color: "#DBEAFE", name: "Blue" },
+                                { color: "#E0E7FF", name: "Indigo" },
+                                { color: "#EDE9FE", name: "Purple" },
+                                { color: "#FCE7F3", name: "Pink" },
+                              ].map(({ color, name }) => (
+                                <button
+                                  key={color}
+                                  onClick={() => {
+                                    editor
+                                      .chain()
+                                      .focus()
+                                      .setHighlight({ color })
+                                      .run();
+                                    setShowHighlightColorPicker(false);
+                                  }}
+                                  className="group relative w-8 h-8 rounded-full border-2 border-border hover:border-primary hover:scale-110 transition-all duration-200 shadow-md hover:shadow-lg"
+                                  style={{ backgroundColor: color }}
+                                  title={name}
+                                >
+                                  <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity text-xs font-medium text-muted-foreground whitespace-nowrap">
+                                    {name}
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Extended Highlight Palette */}
+                          <div className="space-y-3">
+                            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                              Extended Palette
+                            </div>
+                            <div className="grid grid-cols-6 gap-2">
+                              {[
+                                "#FFFBEB",
+                                "#FEF3C7",
+                                "#FED7AA",
+                                "#FDBA74",
+                                "#F0FDF4",
+                                "#DCFCE7",
+                                "#BBF7D0",
+                                "#86EFAC",
+                                "#F0F9FF",
+                                "#DBEAFE",
+                                "#BFDBFE",
+                                "#93C5FD",
+                                "#F0F4FF",
+                                "#E0E7FF",
+                                "#C7D2FE",
+                                "#A5B4FC",
+                                "#FAF5FF",
+                                "#EDE9FE",
+                                "#DDD6FE",
+                                "#C4B5FD",
+                                "#FDF2F8",
+                                "#FCE7F3",
+                                "#FBCFE8",
+                                "#F9A8D4",
+                              ].map((color) => (
+                                <button
+                                  key={color}
+                                  onClick={() => {
+                                    editor
+                                      .chain()
+                                      .focus()
+                                      .setHighlight({ color })
+                                      .run();
+                                    setShowHighlightColorPicker(false);
+                                  }}
+                                  className="w-6 h-6 rounded-full border border-border/50 hover:border-primary hover:scale-110 transition-all duration-200 shadow-sm hover:shadow-md"
+                                  style={{ backgroundColor: color }}
+                                  title={color}
+                                />
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="pt-2 border-t border-border">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                editor.chain().focus().unsetHighlight().run();
+                                setShowHighlightColorPicker(false);
+                              }}
+                              className="w-full text-xs font-medium"
+                            >
+                              Remove Highlight
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   <Separator orientation="vertical" className="h-6 mx-2" />
-                  
+
                   {/* Text Alignment */}
                   <div className="flex items-center gap-1">
                     <Button
-                      variant={editor.isActive({ textAlign: 'left' }) ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive({ textAlign: "left" })
+                          ? "secondary"
+                          : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().setTextAlign('left').run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().setTextAlign("left").run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Align Left"
                     >
                       <AlignLeft className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive({ textAlign: 'center' }) ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive({ textAlign: "center" })
+                          ? "secondary"
+                          : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().setTextAlign('center').run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().setTextAlign("center").run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Align Center"
                     >
                       <AlignCenter className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive({ textAlign: 'right' }) ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive({ textAlign: "right" })
+                          ? "secondary"
+                          : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().setTextAlign('right').run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().setTextAlign("right").run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Align Right"
                     >
                       <AlignRight className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive({ textAlign: 'justify' }) ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive({ textAlign: "justify" })
+                          ? "secondary"
+                          : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().setTextAlign('justify').run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().setTextAlign("justify").run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Justify"
                     >
                       <AlignJustify className="w-4 h-4" />
                     </Button>
                   </div>
-                  
+
                   <Separator orientation="vertical" className="h-6 mx-2" />
-                  
+
                   {/* Lists */}
                   <div className="flex items-center gap-1">
                     <Button
-                      variant={editor.isActive("bulletList") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("bulletList") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleBulletList().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().toggleBulletList().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Bullet List"
                     >
                       <List className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive("orderedList") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("orderedList") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleOrderedList().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().toggleOrderedList().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Numbered List"
                     >
                       <ListOrdered className="w-4 h-4" />
                     </Button>
                   </div>
-                  
+
                   <Separator orientation="vertical" className="h-6 mx-2" />
-                  
+
                   {/* Special Formatting */}
                   <div className="flex items-center gap-1">
                     <Button
-                      variant={editor.isActive("highlight") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("subscript") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleHighlight().run()}
-                      className="transition-all duration-150"
-                      title="Highlight"
-                    >
-                      <Highlighter className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant={editor.isActive("subscript") ? "secondary" : "ghost"}
-                      size="sm"
-                      onClick={() => editor.chain().focus().toggleSubscript().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().toggleSubscript().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Subscript"
                     >
                       <SubscriptIcon className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive("superscript") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("superscript") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleSuperscript().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().toggleSuperscript().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Superscript"
                     >
                       <SuperscriptIcon className="w-4 h-4" />
                     </Button>
                   </div>
-                  
+
                   <Separator orientation="vertical" className="h-6 mx-2" />
-                  
+
                   {/* Content Elements */}
                   <div className="flex items-center gap-1">
                     <Button
-                      variant={editor.isActive("blockquote") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("blockquote") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleBlockquote().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().toggleBlockquote().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Quote"
                     >
                       <Quote className="w-4 h-4" />
                     </Button>
                     <Button
-                      variant={editor.isActive("codeBlock") ? "secondary" : "ghost"}
+                      variant={
+                        editor.isActive("codeBlock") ? "secondary" : "ghost"
+                      }
                       size="sm"
-                      onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().toggleCodeBlock().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Code Block"
                     >
                       <Code2 className="w-4 h-4" />
@@ -901,40 +1267,34 @@ export default function EmailComposer({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => editor.chain().focus().setHorizontalRule().run()}
-                      className="transition-all duration-150"
+                      onClick={() =>
+                        editor.chain().focus().setHorizontalRule().run()
+                      }
+                      className="transition-all duration-200 hover:scale-105"
                       title="Horizontal Rule"
                     >
                       <HorizontalRuleIcon className="w-4 h-4" />
                     </Button>
                   </div>
-                  
+
                   <Separator orientation="vertical" className="h-6 mx-2" />
-                  
+
                   {/* Media & Links */}
                   <div className="flex items-center gap-1">
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
+                    <Button
+                      variant={editor.isActive("link") ? "secondary" : "ghost"}
+                      size="sm"
                       onClick={insertLink}
+                      className="transition-all duration-200 hover:scale-105"
                       title="Insert Link"
                     >
                       <LinkIcon className="w-4 h-4" />
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={insertImage}
-                      title="Insert Image"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
-                      }}
+                      onClick={() => setShowTableDialog(true)}
+                      className="transition-all duration-200 hover:scale-105"
                       title="Insert Table"
                     >
                       <TableIcon className="w-4 h-4" />
@@ -943,11 +1303,14 @@ export default function EmailComposer({
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        const emoji = window.prompt("Enter emoji or :emoji_name:");
+                        const emoji = window.prompt(
+                          "Enter emoji or :emoji_name:"
+                        );
                         if (emoji) {
                           editor.chain().focus().insertContent(emoji).run();
                         }
                       }}
+                      className="transition-all duration-200 hover:scale-105"
                       title="Insert Emoji"
                     >
                       <Smile className="w-4 h-4" />
@@ -959,7 +1322,7 @@ export default function EmailComposer({
                 <div className="flex-1 border rounded-xl p-4 focus-within:ring-2 focus-within:ring-ring bg-background/50 backdrop-blur-sm">
                   <EditorContent
                     editor={editor}
-                    className="prose max-w-none [&_.ProseMirror]:min-h-[300px] [&_.ProseMirror]:outline-none [&_.ProseMirror]:text-base [&_.ProseMirror]:leading-relaxed"
+                    className="prose max-w-none [&_.ProseMirror]:min-h-[300px] [&_.ProseMirror]:outline-none [&_.ProseMirror]:text-base [&_.ProseMirror]:leading-relaxed [&_table]:border-collapse [&_table]:border [&_table]:border-gray-300 [&_table]:dark:border-gray-600 [&_table.mx-auto]:mx-auto [&_table.ml-auto]:ml-auto [&_td]:border [&_td]:border-gray-300 [&_td]:dark:border-gray-600 [&_td]:p-3 [&_th]:border [&_th]:border-gray-300 [&_th]:dark:border-gray-600 [&_th]:p-3 [&_th]:bg-gray-100 [&_th]:dark:bg-gray-800 [&_th]:font-semibold"
                   />
                 </div>
 
@@ -1142,6 +1505,200 @@ export default function EmailComposer({
           </div>
         </div>
       </div>
+
+      {/* Link Dialog */}
+      <Dialog open={showLinkDialog} onOpenChange={setShowLinkDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Insert Link</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="linkText">Link Text</Label>
+              <Input
+                id="linkText"
+                value={linkText}
+                onChange={(e) => setLinkText(e.target.value)}
+                placeholder="Enter link text (optional)"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="linkUrl">URL</Label>
+              <Input
+                id="linkUrl"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://example.com"
+                className="mt-1"
+                autoFocus
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowLinkDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleInsertLink} disabled={!linkUrl.trim()}>
+              Insert Link
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Table Dialog */}
+      <Dialog open={showTableDialog} onOpenChange={setShowTableDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Insert Table</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="tableRows">Rows</Label>
+                <Input
+                  id="tableRows"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={tableRows}
+                  onChange={(e) =>
+                    setTableRows(
+                      Math.max(1, Math.min(20, parseInt(e.target.value) || 1))
+                    )
+                  }
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="tableColumns">Columns</Label>
+                <Input
+                  id="tableColumns"
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={tableColumns}
+                  onChange={(e) =>
+                    setTableColumns(
+                      Math.max(1, Math.min(10, parseInt(e.target.value) || 1))
+                    )
+                  }
+                  className="mt-1"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="includeHeader"
+                  checked={includeHeader}
+                  onCheckedChange={(checked) =>
+                    setIncludeHeader(checked === true)
+                  }
+                />
+                <Label
+                  htmlFor="includeHeader"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                >
+                  Include header row
+                </Label>
+              </div>
+
+              <div>
+                <Label htmlFor="tableAlignment">Table Alignment</Label>
+                <Select
+                  value={tableAlignment}
+                  onValueChange={(value: "left" | "center" | "right") =>
+                    setTableAlignment(value)
+                  }
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select alignment" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="left">
+                      <div className="flex items-center gap-2">
+                        <AlignLeft className="w-4 h-4" />
+                        Left
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="center">
+                      <div className="flex items-center gap-2">
+                        <AlignCenter className="w-4 h-4" />
+                        Center
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="right">
+                      <div className="flex items-center gap-2">
+                        <AlignRight className="w-4 h-4" />
+                        Right
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Table Preview */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Preview</Label>
+              <div className="border rounded-lg p-4 bg-muted/30">
+                <div className="text-center text-sm text-muted-foreground mb-3">
+                  {tableRows} × {tableColumns} table
+                  {includeHeader ? " with header" : ""} - {tableAlignment}{" "}
+                  aligned
+                </div>
+                <div
+                  className={`flex ${
+                    tableAlignment === "center"
+                      ? "justify-center"
+                      : tableAlignment === "right"
+                      ? "justify-end"
+                      : "justify-start"
+                  }`}
+                >
+                  <div
+                    className="grid gap-1 border border-border rounded-md p-2 bg-background"
+                    style={{
+                      gridTemplateColumns: `repeat(${Math.min(
+                        tableColumns,
+                        4
+                      )}, 1fr)`,
+                      width: "fit-content",
+                    }}
+                  >
+                    {Array.from(
+                      { length: Math.min(tableRows * tableColumns, 16) },
+                      (_, i) => (
+                        <div
+                          key={i}
+                          className={`h-6 w-8 border border-border rounded-sm ${
+                            includeHeader && i < tableColumns
+                              ? "bg-accent"
+                              : "bg-muted"
+                          }`}
+                        />
+                      )
+                    )}
+                  </div>
+                </div>
+                {tableRows * tableColumns > 16 && (
+                  <div className="text-center text-xs text-muted-foreground mt-2">
+                    ... and {tableRows * tableColumns - 16} more cells
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowTableDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleInsertTable}>Insert Table</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
