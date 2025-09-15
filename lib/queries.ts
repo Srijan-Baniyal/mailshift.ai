@@ -118,12 +118,13 @@ const fetchGmailStats = async (): Promise<GmailStats> => {
 };
 
 // React Query hooks
-export const useMessagesWithMetadata = () => {
+export const useMessagesWithMetadata = (enabled = true) => {
   return useQuery({
     queryKey: ['messages-with-metadata'],
     queryFn: fetchMessagesWithMetadata,
+    enabled,
     staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every minute
+    refetchInterval: enabled ? 60000 : false, // Refetch every minute
   });
 };
 
@@ -136,11 +137,12 @@ export const useFullMessage = (messageId: string, enabled = true) => {
   });
 };
 
-export const useGmailStats = () => {
+export const useGmailStats = (enabled = true) => {
   return useQuery({
     queryKey: ['gmail-stats'],
     queryFn: fetchGmailStats,
-    refetchInterval: 10000, // Refetch every 10 seconds
+    enabled,
+    refetchInterval: enabled ? 10000 : false, // Refetch every 10 seconds
     refetchIntervalInBackground: true,
     staleTime: 5000, // Consider data stale after 5 seconds
     retry: 3,
@@ -217,13 +219,13 @@ const fetchEmailThreads = async (query: string): Promise<ThreadsData> => {
   }
 };
 
-export const useEmailThreads = (query: string) => {
+export const useEmailThreads = (query: string, enabled = true) => {
   return useQuery({
     queryKey: ['email-threads', query],
     queryFn: () => fetchEmailThreads(query),
-    enabled: !!query, // Only fetch when a query is provided
+    enabled: enabled && !!query, // Only fetch when a query is provided
     staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every minute
+    refetchInterval: enabled ? 60000 : false, // Refetch every minute
   });
 };
 

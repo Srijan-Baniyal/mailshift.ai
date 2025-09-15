@@ -1,36 +1,45 @@
-import { useRegisterActions } from 'kbar';
-import { useTheme } from 'next-themes';
+"use client";
 
-const useThemeSwitching = () => {
-  const { theme, setTheme } = useTheme();
+import { IconBrightness } from "@tabler/icons-react";
+import { useTheme } from "next-themes";
+import * as React from "react";
+import { Button } from "@/components/ui/button";
 
-  const toggleTheme = () => {
-    setTheme(theme === 'light' ? 'dark' : 'light');
-  };
+export function ModeToggle() {
+  const { setTheme, resolvedTheme } = useTheme();
 
-  const themeAction = [
-    {
-      id: 'toggleTheme',
-      name: 'Toggle Theme',
-      shortcut: ['t', 't'],
-      section: 'Theme',
-      perform: toggleTheme
+  const handleThemeToggle = React.useCallback(
+    (e?: React.MouseEvent) => {
+      const newMode = resolvedTheme === "dark" ? "light" : "dark";
+      const root = document.documentElement;
+
+      if (!document.startViewTransition) {
+        setTheme(newMode);
+        return;
+      }
+
+      // Set coordinates from the click event
+      if (e) {
+        root.style.setProperty("--x", `${e.clientX}px`);
+        root.style.setProperty("--y", `${e.clientY}px`);
+      }
+
+      document.startViewTransition(() => {
+        setTheme(newMode);
+      });
     },
-    {
-      id: 'setLightTheme',
-      name: 'Set Light Theme',
-      section: 'Theme',
-      perform: () => setTheme('light')
-    },
-    {
-      id: 'setDarkTheme',
-      name: 'Set Dark Theme',
-      section: 'Theme',
-      perform: () => setTheme('dark')
-    }
-  ];
+    [resolvedTheme, setTheme]
+  );
 
-  useRegisterActions(themeAction, [theme]);
-};
-
-export default useThemeSwitching;
+  return (
+    <Button
+      variant="secondary"
+      size="icon"
+      className="group/toggle size-8"
+      onClick={handleThemeToggle}
+    >
+      <IconBrightness />
+      <span className="sr-only">Toggle theme</span>
+    </Button>
+  );
+}

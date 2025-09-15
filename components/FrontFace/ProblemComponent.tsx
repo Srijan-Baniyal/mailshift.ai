@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { TrendingDown, AlertTriangle, Clock, ChevronRight } from "lucide-react";
-import { HoverBorderGradient } from "./ui/hover-border-gradient";
+import { HoverBorderGradient } from "@/components/ui/hover-border-gradient";
 
 export default function ProblemComponent() {
   const [isVisible, setIsVisible] = useState(false);
@@ -63,7 +63,11 @@ export default function ProblemComponent() {
         <div className="max-w-6xl mx-auto justify-center">
           {/* Header */}
           <div
-            className={`text-center mb-16 transition-all duration-1000 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
+            className={`text-center mb-16 transition-all duration-1000 ${
+              isVisible
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-4"
+            }`}
           >
             <div className="flex justify-center mb-6 sm:mb-8">
               <HoverBorderGradient>
@@ -88,7 +92,11 @@ export default function ProblemComponent() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* Stats Display */}
             <div
-              className={`relative order-2 lg:order-1 transition-all duration-1000 delay-200 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
+              className={`relative order-2 lg:order-1 transition-all duration-1000 delay-200 ${
+                isVisible
+                  ? "opacity-100 translate-y-0"
+                  : "opacity-0 translate-y-4"
+              }`}
             >
               <div className="relative bg-gray-900/50 backdrop-blur-md border border-gray-700/50 rounded-2xl p-8 text-center shadow-2xl overflow-hidden">
                 <div className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[radial-gradient(closest-side,rgba(239,68,68,0.1),transparent)] rounded-full" />
@@ -117,7 +125,17 @@ export default function ProblemComponent() {
                       strokeWidth="6"
                       fill="none"
                       strokeDasharray={`${2 * Math.PI * 56}`}
-                      strokeDashoffset={`${2 * Math.PI * 56 * (1 - (challenges[activeCard].stat.includes("%") ? parseInt(challenges[activeCard].stat) / 100 : challenges[activeCard].stat.includes("B") ? 0.7 : 0.8))}`}
+                      strokeDashoffset={`${
+                        2 *
+                        Math.PI *
+                        56 *
+                        (1 -
+                          (challenges[activeCard].stat.includes("%")
+                            ? parseInt(challenges[activeCard].stat) / 100
+                            : challenges[activeCard].stat.includes("B")
+                            ? 0.7
+                            : 0.8))
+                      }`}
                       className={`${challenges[activeCard].color} transition-all duration-1000 ease-out`}
                       style={{
                         strokeLinecap: "round",
@@ -163,7 +181,11 @@ export default function ProblemComponent() {
 
             {/* Challenge List */}
             <div
-              className={`space-y-4 order-1 lg:order-2 transition-all duration-1000 delay-400 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
+              className={`space-y-4 order-1 lg:order-2 transition-all duration-1000 delay-400 ${
+                isVisible
+                  ? "opacity-100 translate-y-0"
+                  : "opacity-0 translate-y-4"
+              }`}
             >
               {challenges.map((challenge, index) => {
                 const Icon = challenge.icon;
@@ -180,7 +202,11 @@ export default function ProblemComponent() {
                     onClick={() => setActiveCard(index)}
                   >
                     <div
-                      className={`absolute -top-12 -right-12 w-48 h-48 bg-[radial-gradient(closest-side,rgba(239,68,68,0.08),transparent)] rounded-full transition-all duration-500 ${isActive ? "opacity-100 scale-150" : "opacity-0 scale-100 group-hover:opacity-100 group-hover:scale-125"}`}
+                      className={`absolute -top-12 -right-12 w-48 h-48 bg-[radial-gradient(closest-side,rgba(239,68,68,0.08),transparent)] rounded-full transition-all duration-500 ${
+                        isActive
+                          ? "opacity-100 scale-150"
+                          : "opacity-0 scale-100 group-hover:opacity-100 group-hover:scale-125"
+                      }`}
                     />
                     {isActive && (
                       <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-12 bg-red-500 rounded-full" />

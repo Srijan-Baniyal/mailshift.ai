@@ -1,19 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
 interface ScrollAnimationProps {
   children: React.ReactNode;
   className?: string;
   delay?: number;
-  direction?: 'up' | 'left' | 'right' | 'fade';
+  direction?: "up" | "left" | "right" | "fade";
 }
 
-export default function ScrollAnimation({ 
-  children, 
-  className = '', 
+export default function ScrollAnimation({
+  children,
+  className = "",
   delay = 0,
-  direction = 'up'
+  direction = "up",
 }: ScrollAnimationProps) {
   const [isVisible, setIsVisible] = useState(false);
   const elementRef = useRef<HTMLDivElement>(null);
@@ -29,7 +29,7 @@ export default function ScrollAnimation({
       },
       {
         threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
+        rootMargin: "0px 0px -50px 0px",
       }
     );
 
@@ -46,30 +46,30 @@ export default function ScrollAnimation({
   }, [delay]);
 
   const getAnimationClass = () => {
-    if (!isVisible) return 'opacity-0 translate-y-8';
-    
+    if (!isVisible) return "opacity-0 translate-y-8";
+
     switch (direction) {
-      case 'left':
-        return 'opacity-100 translate-x-0';
-      case 'right':
-        return 'opacity-100 translate-x-0';
-      case 'fade':
-        return 'opacity-100';
+      case "left":
+        return "opacity-100 translate-x-0";
+      case "right":
+        return "opacity-100 translate-x-0";
+      case "fade":
+        return "opacity-100";
       default:
-        return 'opacity-100 translate-y-0';
+        return "opacity-100 translate-y-0";
     }
   };
 
   const getInitialClass = () => {
     switch (direction) {
-      case 'left':
-        return 'opacity-0 -translate-x-8';
-      case 'right':
-        return 'opacity-0 translate-x-8';
-      case 'fade':
-        return 'opacity-0';
+      case "left":
+        return "opacity-0 -translate-x-8";
+      case "right":
+        return "opacity-0 translate-x-8";
+      case "fade":
+        return "opacity-0";
       default:
-        return 'opacity-0 translate-y-8';
+        return "opacity-0 translate-y-8";
     }
   };
 

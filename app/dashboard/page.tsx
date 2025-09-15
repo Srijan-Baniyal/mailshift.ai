@@ -7,19 +7,20 @@ import {
   useTrashThreads,
   useSpamThreads,
 } from "@/lib/queries";
+import { useAuth } from "@clerk/nextjs";
 import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent} from "@/components/ui/card";
-import { Toaster } from "sonner";
 import { Compass as Compose } from "lucide-react";
-import EmailComposer from "@/components/EmailComposer";
-import EmailDashboard from "@/components/dashboard_components/EmailDashboard";
+import EmailComposer from "@/components/DashboardComponents/EmailComposer";
+import EmailDashboard from "@/components/DashboardComponents/EmailDashboard";
 
 export default function Dashboard({
   activeTab = "inbox",
 }: {
   activeTab?: string;
 }) {
+  const { isSignedIn, isLoaded } = useAuth();
   const [submittedSearch, setSubmittedSearch] = useState("in:inbox");
   const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
     useState(false);
@@ -28,32 +29,32 @@ export default function Dashboard({
     data: stats,
     isLoading: statsLoading,
     error: statsError,
-  } = useGmailStats();
+  } = useGmailStats(isLoaded && isSignedIn);
 
   // Use threads for different views based on active tab
   const {
     data: inboxThreadsData,
     isLoading: inboxThreadsLoading,
     refetch: refetchInboxThreads,
-  } = useEmailThreads(submittedSearch);
+  } = useEmailThreads(submittedSearch, isLoaded && isSignedIn);
 
   const {
     data: sentThreadsData,
     isLoading: sentThreadsLoading,
     refetch: refetchSentThreads,
-  } = useSentThreads(activeTab === "sent");
+  } = useSentThreads((isLoaded && isSignedIn) && activeTab === "sent");
 
   const {
     data: trashThreadsData,
     isLoading: trashThreadsLoading,
     refetch: refetchTrashThreads,
-  } = useTrashThreads(activeTab === "trash");
+  } = useTrashThreads((isLoaded && isSignedIn) && activeTab === "trash");
 
   const {
     data: spamThreadsData,
     isLoading: spamThreadsLoading,
     refetch: refetchSpamThreads,
-  } = useSpamThreads(activeTab === "spam");
+  } = useSpamThreads((isLoaded && isSignedIn) && activeTab === "spam");
 
   // Get current data based on active tab
   const getCurrentThreadsData = () => {
@@ -346,9 +347,6 @@ export default function Dashboard({
           }}
         />
       )}
-
-      {/* Toast Notifications */}
-      <Toaster position="bottom-right" richColors />
     </div>
   );
 }

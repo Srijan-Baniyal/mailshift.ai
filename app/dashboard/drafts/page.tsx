@@ -1,7 +1,7 @@
 "use client";
 
 
-import EmailDashboard from "@/components/dashboard_components/EmailDashboard";
+import EmailDashboard from "@/components/DashboardComponents/EmailDashboard";
 import { useDraftThreads } from "@/lib/queries";
 
 export default function DraftsPage() {

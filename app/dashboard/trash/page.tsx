@@ -1,6 +1,6 @@
 "use client";
 
-import EmailDashboard from "@/components/dashboard_components/EmailDashboard";
+import EmailDashboard from "@/components/DashboardComponents/EmailDashboard";
 import { useTrashThreads } from "@/lib/queries";
 
 export default function TrashPage() {

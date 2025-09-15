@@ -1,6 +1,6 @@
 "use client";
 
-import { NotSignedUp } from "@/components/NotSignedUp";
+import { NotSignedUp } from "@/components/Auth/NotSignedUp";
 import { useAuth } from "@clerk/nextjs";
 import { useState, cloneElement, isValidElement } from "react";
 

@@ -1,4 +1,4 @@
-import SignInDesign from "@/components/SignInDesign";
+import SignInDesign from "@/components/Auth/SignInDesign";
 
 export default function SignInPage() {
   return (

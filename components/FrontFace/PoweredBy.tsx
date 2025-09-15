@@ -2,7 +2,7 @@
 
 import { Code, Cpu, Brain, Shield, Globe, Sparkles, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
-import { HoverBorderGradient } from "./ui/hover-border-gradient";
+import { HoverBorderGradient } from "@/components/ui/hover-border-gradient";
 
 export default function PoweredByComponent() {
   const [activeFeature, setActiveFeature] = useState(0);

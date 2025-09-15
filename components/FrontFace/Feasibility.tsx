@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Rocket, Brain, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
-import { HoverBorderGradient } from "./ui/hover-border-gradient";
+import { HoverBorderGradient } from "@/components/ui/hover-border-gradient";
 
 export default function Feasibility() {
   const [activeValidation, setActiveValidation] = useState(0);

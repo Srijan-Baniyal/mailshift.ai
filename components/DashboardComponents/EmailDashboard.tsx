@@ -23,8 +23,8 @@ import {
   extractAttachments,
   processEmailHtml,
 } from "@/lib/EmailUtils";
-import EmailViewer from "@/components/EmailViewer";
-import { Toaster, toast } from "sonner";
+import EmailViewer from "@/components/DashboardComponents/EmailViewer";
+import { toast } from "sonner";
 import {
   Mail,
   MailOpen,
@@ -1047,9 +1047,6 @@ export default function EmailDashboard({
           </div>
         </div>
       )}
-
-      {/* Toast Notifications */}
-      <Toaster position="bottom-right" richColors />
     </div>
   );
 }
