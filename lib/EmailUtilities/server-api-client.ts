@@ -1,5 +1,5 @@
-import axios, { AxiosError } from 'axios';
-import { getOAuthToken } from './auth';
+import axios, { AxiosError } from "axios";
+import { getOAuthToken } from "@/lib/auth";
 
 // Rate limiting utility
 class RateLimiter {
@@ -24,22 +24,24 @@ class RateLimiter {
 
   private async processQueue() {
     if (this.processing || this.queue.length === 0) return;
-    
+
     this.processing = true;
-    
+
     while (this.queue.length > 0) {
       const now = Date.now();
       const timeSinceLastRequest = now - this.lastRequestTime;
-      
+
       if (timeSinceLastRequest < this.minInterval) {
-        await new Promise(resolve => setTimeout(resolve, this.minInterval - timeSinceLastRequest));
+        await new Promise((resolve) =>
+          setTimeout(resolve, this.minInterval - timeSinceLastRequest)
+        );
       }
-      
+
       const fn = this.queue.shift()!;
       this.lastRequestTime = Date.now();
       await fn();
     }
-    
+
     this.processing = false;
   }
 }
@@ -53,61 +55,70 @@ async function retryWithBackoff<T>(
   baseDelay = 1000
 ): Promise<T> {
   let lastError: any;
-  
+
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await rateLimiter.execute(fn);
     } catch (error) {
       lastError = error;
-      
+
       if (attempt === maxRetries) break;
-      
+
       // Check if it's a rate limit error (429) or server error (5xx)
       const axiosError = error as AxiosError;
-      if (axiosError.response?.status === 429 || 
-          (axiosError.response?.status && axiosError.response.status >= 500)) {
-        
+      if (
+        axiosError.response?.status === 429 ||
+        (axiosError.response?.status && axiosError.response.status >= 500)
+      ) {
         const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 1000;
-        console.log(`Rate limit hit, retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries + 1})`);
-        await new Promise(resolve => setTimeout(resolve, delay));
+        console.log(
+          `Rate limit hit, retrying in ${delay}ms (attempt ${attempt + 1}/${
+            maxRetries + 1
+          })`
+        );
+        await new Promise((resolve) => setTimeout(resolve, delay));
         continue;
       }
-      
+
       // For other errors, don't retry
       break;
     }
   }
-  
+
   throw lastError;
 }
 
 // Function to create authenticated Gmail API client (server-side only)
 export async function createAuthenticatedGmailClient() {
   const accessToken = await getOAuthToken();
-  
+
   return axios.create({
-    baseURL: 'https://gmail.googleapis.com/gmail/v1',
+    baseURL: "https://gmail.googleapis.com/gmail/v1",
     headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
     },
   });
 }
 
 // Gmail API helper functions (server-side only)
 export const gmailApi = {
-  async getMessages(query = 'in:inbox', maxResults = 10) {
+  async getMessages(query = "in:inbox", maxResults = 10) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages?maxResults=${maxResults}&q=${query}`);
+      const response = await client.get(
+        `/users/me/messages?maxResults=${maxResults}&q=${query}`
+      );
       return response.data;
     });
   },
 
-  async getMessage(messageId: string, format = 'full') {
+  async getMessage(messageId: string, format = "full") {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages/${messageId}?format=${format}`);
+      const response = await client.get(
+        `/users/me/messages/${messageId}?format=${format}`
+      );
       return response.data;
     });
   },
@@ -125,7 +136,7 @@ export const gmailApi = {
   async getLabels() {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get('/users/me/labels');
+      const response = await client.get("/users/me/labels");
       return response.data;
     });
   },
@@ -133,7 +144,7 @@ export const gmailApi = {
   async getProfile() {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get('/users/me/profile');
+      const response = await client.get("/users/me/profile");
       return response.data;
     });
   },
@@ -141,7 +152,9 @@ export const gmailApi = {
   async getMessagesForLabel(labelId: string) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages?labelIds=${labelId}`);
+      const response = await client.get(
+        `/users/me/messages?labelIds=${labelId}`
+      );
       return response.data;
     });
   },
@@ -149,7 +162,9 @@ export const gmailApi = {
   async getThreadsForLabel(labelId: string) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/threads?labelIds=${labelId}`);
+      const response = await client.get(
+        `/users/me/threads?labelIds=${labelId}`
+      );
       return response.data;
     });
   },
@@ -157,7 +172,9 @@ export const gmailApi = {
   async getUnreadMessages(labelId: string) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages?labelIds=${labelId}&q=is:unread`);
+      const response = await client.get(
+        `/users/me/messages?labelIds=${labelId}&q=is:unread`
+      );
       return response.data;
     });
   },
@@ -165,7 +182,9 @@ export const gmailApi = {
   async getUnreadThreads(labelId: string) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/threads?labelIds=${labelId}&q=is:unread`);
+      const response = await client.get(
+        `/users/me/threads?labelIds=${labelId}&q=is:unread`
+      );
       return response.data;
     });
   },
@@ -173,7 +192,9 @@ export const gmailApi = {
   async getAttachment(messageId: string, attachmentId: string) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages/${messageId}/attachments/${attachmentId}`);
+      const response = await client.get(
+        `/users/me/messages/${messageId}/attachments/${attachmentId}`
+      );
       return response.data;
     });
   },
@@ -186,32 +207,46 @@ export const gmailApi = {
     });
   },
 
-  async modifyMessageLabels(messageId: string, addLabelIds: string[] = [], removeLabelIds: string[] = []) {
+  async modifyMessageLabels(
+    messageId: string,
+    addLabelIds: string[] = [],
+    removeLabelIds: string[] = []
+  ) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.post(`/users/me/messages/${messageId}/modify`, {
-        addLabelIds,
-        removeLabelIds
-      });
+      const response = await client.post(
+        `/users/me/messages/${messageId}/modify`,
+        {
+          addLabelIds,
+          removeLabelIds,
+        }
+      );
       return response.data;
     });
   },
 
-  async modifyThreadLabels(threadId: string, addLabelIds: string[] = [], removeLabelIds: string[] = []) {
+  async modifyThreadLabels(
+    threadId: string,
+    addLabelIds: string[] = [],
+    removeLabelIds: string[] = []
+  ) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.post(`/users/me/threads/${threadId}/modify`, {
-        addLabelIds,
-        removeLabelIds
-      });
+      const response = await client.post(
+        `/users/me/threads/${threadId}/modify`,
+        {
+          addLabelIds,
+          removeLabelIds,
+        }
+      );
       return response.data;
     });
   },
 
   async markAsRead(messageIds: string[]) {
     const results = await Promise.all(
-      messageIds.map(messageId =>
-        this.modifyMessageLabels(messageId, [], ['UNREAD'])
+      messageIds.map((messageId) =>
+        this.modifyMessageLabels(messageId, [], ["UNREAD"])
       )
     );
     return results;
@@ -219,19 +254,19 @@ export const gmailApi = {
 
   async markAsUnread(messageIds: string[]) {
     const results = await Promise.all(
-      messageIds.map(messageId =>
-        this.modifyMessageLabels(messageId, ['UNREAD'], [])
+      messageIds.map((messageId) =>
+        this.modifyMessageLabels(messageId, ["UNREAD"], [])
       )
     );
     return results;
   },
 
   async markThreadAsRead(threadId: string) {
-    return this.modifyThreadLabels(threadId, [], ['UNREAD']);
+    return this.modifyThreadLabels(threadId, [], ["UNREAD"]);
   },
 
   async markThreadAsUnread(threadId: string) {
-    return this.modifyThreadLabels(threadId, ['UNREAD'], []);
+    return this.modifyThreadLabels(threadId, ["UNREAD"], []);
   },
 
   // Trash operations using Gmail API endpoints
@@ -239,8 +274,10 @@ export const gmailApi = {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
       const results = await Promise.all(
-        messageIds.map(async messageId => {
-          const response = await client.post(`/users/me/messages/${messageId}/trash`);
+        messageIds.map(async (messageId) => {
+          const response = await client.post(
+            `/users/me/messages/${messageId}/trash`
+          );
           return response.data;
         })
       );
@@ -254,11 +291,13 @@ export const gmailApi = {
       // Get all message IDs in the thread first
       const threadResponse = await client.get(`/users/me/threads/${threadId}`);
       const messageIds = threadResponse.data.messages.map((msg: any) => msg.id);
-      
+
       // Trash all messages in the thread
       const results = await Promise.all(
         messageIds.map(async (messageId: string) => {
-          const response = await client.post(`/users/me/messages/${messageId}/trash`);
+          const response = await client.post(
+            `/users/me/messages/${messageId}/trash`
+          );
           return response.data;
         })
       );
@@ -270,8 +309,10 @@ export const gmailApi = {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
       const results = await Promise.all(
-        messageIds.map(async messageId => {
-          const response = await client.post(`/users/me/messages/${messageId}/untrash`);
+        messageIds.map(async (messageId) => {
+          const response = await client.post(
+            `/users/me/messages/${messageId}/untrash`
+          );
           return response.data;
         })
       );
@@ -285,11 +326,13 @@ export const gmailApi = {
       // Get all message IDs in the thread first
       const threadResponse = await client.get(`/users/me/threads/${threadId}`);
       const messageIds = threadResponse.data.messages.map((msg: any) => msg.id);
-      
+
       // Untrash all messages in the thread
       const results = await Promise.all(
         messageIds.map(async (messageId: string) => {
-          const response = await client.post(`/users/me/messages/${messageId}/untrash`);
+          const response = await client.post(
+            `/users/me/messages/${messageId}/untrash`
+          );
           return response.data;
         })
       );
@@ -312,11 +355,13 @@ export const gmailApi = {
       // Get all message IDs in the thread first
       const threadResponse = await client.get(`/users/me/threads/${threadId}`);
       const messageIds = threadResponse.data.messages.map((msg: any) => msg.id);
-      
+
       // Permanently delete all messages in the thread
       const results = await Promise.all(
         messageIds.map(async (messageId: string) => {
-          const response = await client.delete(`/users/me/messages/${messageId}`);
+          const response = await client.delete(
+            `/users/me/messages/${messageId}`
+          );
           return response.data;
         })
       );
@@ -327,35 +372,37 @@ export const gmailApi = {
   // Spam operations
   async markAsSpam(messageIds: string[]) {
     const results = await Promise.all(
-      messageIds.map(messageId =>
-        this.modifyMessageLabels(messageId, ['SPAM'], ['INBOX'])
+      messageIds.map((messageId) =>
+        this.modifyMessageLabels(messageId, ["SPAM"], ["INBOX"])
       )
     );
     return results;
   },
 
   async markThreadAsSpam(threadId: string) {
-    return this.modifyThreadLabels(threadId, ['SPAM'], ['INBOX']);
+    return this.modifyThreadLabels(threadId, ["SPAM"], ["INBOX"]);
   },
 
   async unmarkAsSpam(messageIds: string[]) {
     const results = await Promise.all(
-      messageIds.map(messageId =>
-        this.modifyMessageLabels(messageId, ['INBOX'], ['SPAM'])
+      messageIds.map((messageId) =>
+        this.modifyMessageLabels(messageId, ["INBOX"], ["SPAM"])
       )
     );
     return results;
   },
 
   async unmarkThreadAsSpam(threadId: string) {
-    return this.modifyThreadLabels(threadId, ['INBOX'], ['SPAM']);
+    return this.modifyThreadLabels(threadId, ["INBOX"], ["SPAM"]);
   },
 
   // Get sent emails
   async getSentMessages(maxResults = 10) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages?maxResults=${maxResults}&q=in:sent`);
+      const response = await client.get(
+        `/users/me/messages?maxResults=${maxResults}&q=in:sent`
+      );
       return response.data;
     });
   },
@@ -364,7 +411,9 @@ export const gmailApi = {
   async getTrashMessages(maxResults = 10) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages?maxResults=${maxResults}&q=in:trash`);
+      const response = await client.get(
+        `/users/me/messages?maxResults=${maxResults}&q=in:trash`
+      );
       return response.data;
     });
   },
@@ -373,7 +422,9 @@ export const gmailApi = {
   async getSpamMessages(maxResults = 10) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      const response = await client.get(`/users/me/messages?maxResults=${maxResults}&q=in:spam`);
+      const response = await client.get(
+        `/users/me/messages?maxResults=${maxResults}&q=in:spam`
+      );
       return response.data;
     });
   },
@@ -383,7 +434,9 @@ export const gmailApi = {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
       // Use labelIds parameter to filter by SENT label
-      const response = await client.get(`/users/me/threads?maxResults=${maxResults}&labelIds=SENT`);
+      const response = await client.get(
+        `/users/me/threads?maxResults=${maxResults}&labelIds=SENT`
+      );
       return response.data;
     });
   },
@@ -392,29 +445,35 @@ export const gmailApi = {
   async getTrashThreads(maxResults = 30) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      
+
       try {
         console.log("Fetching trash threads...");
         // Use threads endpoint with proper query to get trash items
-        const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:trash&includeSpamTrash=true`);
+        const response = await client.get(
+          `/users/me/threads?maxResults=${maxResults}&q=in:trash&includeSpamTrash=true`
+        );
         console.log("Raw trash threads response:", {
           hasThreads: !!response.data.threads,
           threadCount: response.data.threads?.length || 0,
-          resultSizeEstimate: response.data.resultSizeEstimate
+          resultSizeEstimate: response.data.resultSizeEstimate,
         });
-        
+
         return response.data;
-        
       } catch (error) {
         console.error("Error fetching trash threads:", error);
-        
+
         try {
           // Fallback: Use labelIds approach
-          const response = await client.get(`/users/me/threads?maxResults=${maxResults}&labelIds=TRASH&includeSpamTrash=true`);
+          const response = await client.get(
+            `/users/me/threads?maxResults=${maxResults}&labelIds=TRASH&includeSpamTrash=true`
+          );
           console.log("Fallback trash threads response:", response.data);
           return response.data;
         } catch (fallbackError) {
-          console.error("All trash thread fetching methods failed:", fallbackError);
+          console.error(
+            "All trash thread fetching methods failed:",
+            fallbackError
+          );
           return { threads: [], resultSizeEstimate: 0 };
         }
       }
@@ -425,29 +484,35 @@ export const gmailApi = {
   async getSpamThreads(maxResults = 30) {
     return retryWithBackoff(async () => {
       const client = await createAuthenticatedGmailClient();
-      
+
       try {
         console.log("Fetching spam threads...");
         // Use threads endpoint with proper query to get spam items
-        const response = await client.get(`/users/me/threads?maxResults=${maxResults}&q=in:spam&includeSpamTrash=true`);
+        const response = await client.get(
+          `/users/me/threads?maxResults=${maxResults}&q=in:spam&includeSpamTrash=true`
+        );
         console.log("Raw spam threads response:", {
           hasThreads: !!response.data.threads,
           threadCount: response.data.threads?.length || 0,
-          resultSizeEstimate: response.data.resultSizeEstimate
+          resultSizeEstimate: response.data.resultSizeEstimate,
         });
-        
+
         return response.data;
-        
       } catch (error) {
         console.error("Error fetching spam threads:", error);
-        
+
         try {
           // Fallback: Use labelIds approach
-          const response = await client.get(`/users/me/threads?maxResults=${maxResults}&labelIds=SPAM&includeSpamTrash=true`);
+          const response = await client.get(
+            `/users/me/threads?maxResults=${maxResults}&labelIds=SPAM&includeSpamTrash=true`
+          );
           console.log("Fallback spam threads response:", response.data);
           return response.data;
         } catch (fallbackError) {
-          console.error("All spam thread fetching methods failed:", fallbackError);
+          console.error(
+            "All spam thread fetching methods failed:",
+            fallbackError
+          );
           return { threads: [], resultSizeEstimate: 0 };
         }
       }

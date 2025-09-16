@@ -5,7 +5,7 @@ import {
   OutgoingEmail, 
   CreateDraftData, 
   EmailSendResult,
-} from './email-schemas';
+} from './EmailUtilities/email-schemas';
 import { sanitizeTipTapHtml, parseEmailRecipients } from './sanitize-html';
 
 export class GmailManager {

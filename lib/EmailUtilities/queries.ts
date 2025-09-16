@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from './api-client';
+import { apiClient } from '@/lib/EmailUtilities/api-client';
 
 // Type definitions
 export interface Message {

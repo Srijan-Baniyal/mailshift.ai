@@ -9,7 +9,7 @@ import {
   markAsUnread,
   trashOperation,
   spamOperation,
-} from "@/lib/queries";
+} from "@/lib/EmailUtilities/queries";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTheme } from "next-themes";
 import sanitizeHtml from "sanitize-html";
@@ -22,7 +22,7 @@ import {
   extractHeaders,
   extractAttachments,
   processEmailHtml,
-} from "@/lib/EmailUtils";
+} from "@/lib/EmailUtilities/EmailUtils";
 import EmailViewer from "@/components/DashboardComponents/EmailViewer";
 import { toast } from "sonner";
 import {

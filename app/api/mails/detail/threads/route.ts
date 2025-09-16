@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
-import { gmailApi } from "@/lib/server-api-client";
+import { gmailApi } from "@/lib/EmailUtilities/server-api-client";
 
 export async function GET(request: NextRequest) {
   try {

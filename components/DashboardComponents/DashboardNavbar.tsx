@@ -1,6 +1,6 @@
 "use client";
 
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, Compass as Compose } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 
@@ -11,11 +11,15 @@ interface NavbarProps {
     count: number;
   } | null;
   totalMails: number;
+  mail:string;
+  onComposeClick?: () => void;
 }
 
 export default function DashboardNavbar({
   selectedCategory,
   totalMails,
+  mail,
+  onComposeClick,
 }: NavbarProps) {
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -46,13 +50,22 @@ export default function DashboardNavbar({
           <div className="flex h-16 items-center justify-between">
             <div className="flex flex-col items-start">
               <span className="text-lg font-semibold text-muted-foreground">
-                email id {"→"} email id
+                Dashboard -{mail}
               </span>
               <span className="text-sm text-muted-foreground">
                 {totalMails} total emails
               </span>
             </div>
-            <div></div>
+            <div className="flex items-center gap-3">
+              <Button
+                onClick={onComposeClick}
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-4 py-2 text-sm shadow-lg hover:shadow-xl transition-all duration-300"
+              >
+                <Compose className="w-4 h-4 mr-2" />
+                Compose
+              </Button>
+              <div className="w-10 h-10"></div>
+            </div>
           </div>
         </div>
       </nav>
@@ -65,7 +78,7 @@ export default function DashboardNavbar({
         <div className="flex h-16 items-center justify-between">
           <div className="flex flex-col items-start">
             <span className="text-lg font-semibold text-foreground">
-              email id {"→"} email id
+              Dashboard - {mail}
             </span>
             <span className="text-sm text-muted-foreground">
               {selectedCategory
@@ -73,19 +86,29 @@ export default function DashboardNavbar({
                 : `${totalMails} total emails`}
             </span>
           </div>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            title={`Switch to ${isDark ? "light" : "dark"} mode`}
-          >
-            {isDark ? (
-              <Sun className="h-5 w-5" />
-            ) : (
-              <Moon className="h-5 w-5" />
-            )}
-          </Button>
+          
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={onComposeClick}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-4 py-2 text-sm shadow-lg hover:shadow-xl transition-all duration-300"
+            >
+              <Compose className="w-4 h-4 mr-2" />
+              Compose
+            </Button>
+            
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              title={`Switch to ${isDark ? "light" : "dark"} mode`}
+            >
+              {isDark ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>
+          </div>
         </div>
       </div>
     </nav>

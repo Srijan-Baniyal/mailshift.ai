@@ -20,7 +20,7 @@ interface ChatResponse {
   providerMetadata?: any;
 }
 
-export default function AskGPT() {
+export default function AIDashboard() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const chatMutation = useMutation({

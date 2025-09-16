@@ -228,7 +228,7 @@ const emailTypes = [
   },
 ]
 
-export function EmailCategories({ onCategoryChange }: EmailCategoriesProps) {
+export default function EmailCategories({ onCategoryChange }: EmailCategoriesProps) {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [selectedEmailType, setSelectedEmailType] = useState<string | null>(null)
 

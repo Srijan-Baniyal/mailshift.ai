@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getOAuthToken } from '@/lib/auth';
 import { GmailManager } from '@/lib/gmail-manager';
-import { outgoingEmailSchema } from '@/lib/email-schemas';
+import { outgoingEmailSchema } from '@/lib/EmailUtilities/email-schemas';
 import { z } from 'zod';
 
 export async function POST(request: NextRequest) {

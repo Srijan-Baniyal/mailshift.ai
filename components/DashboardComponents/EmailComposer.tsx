@@ -86,9 +86,9 @@ import {
   Minus as MinusIcon,
   Plus as PlusIcon,
 } from "lucide-react";
-import { serializeFiles } from "@/lib/email-schemas";
-import { parseEmailRecipients } from "@/lib/sanitize-html";
-import { apiClient } from "@/lib/api-client";
+import { serializeFiles } from "@/lib/EmailUtilities/email-schemas";
+import { parseEmailRecipients } from "@/lib/EmailUtilities/sanitize-html";
+import { apiClient } from "@/lib/EmailUtilities/api-client";
 
 interface EmailComposerProps {
   initialData?: {
