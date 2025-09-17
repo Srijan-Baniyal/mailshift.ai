@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { gmailApi } from "@/lib/server-api-client";
+import { gmailApi } from "@/lib/EmailUtilities/server-api-client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       listData.threads.map(async (thread: any) => {
         try {
           // Get thread details directly from Gmail API
-          const { createAuthenticatedGmailClient } = await import("@/lib/server-api-client");
+          const { createAuthenticatedGmailClient } = await import("@/lib/EmailUtilities/server-api-client");
           const client = await createAuthenticatedGmailClient();
           const threadResponse = await client.get(`/users/me/threads/${thread.id}?format=full`);
           const threadData = threadResponse.data;

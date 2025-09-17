@@ -261,18 +261,20 @@ export default function EmailDashboard({
   }, [selectedMessage, isEmailBodyVisible, startAutoMarkAsReadTimer]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Email Management Section */}
       <Card className="shadow-xl bg-gradient-to-br from-card to-card/80">
         <CardHeader className="pb-4 border-b">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <CardTitle className="text-3xl font-bold">
-              {title}
-              <Badge variant="secondary" className="ml-4 text-base px-4 py-2">
-                {filteredThreads.length} /{" "}
-                {threadsDataSuccess?.totalThreads || 0}
-              </Badge>
-            </CardTitle>
+            {title && (
+              <CardTitle className="text-3xl font-bold">
+                {title}
+                <Badge variant="secondary" className="ml-4 text-base px-4 py-2">
+                  {filteredThreads.length} /{" "}
+                  {threadsDataSuccess?.totalThreads || 0}
+                </Badge>
+              </CardTitle>
+            )}
 
             <div className="flex items-center gap-4">
               <div className="relative flex-1 sm:w-96">
@@ -562,7 +564,7 @@ export default function EmailDashboard({
                     <p className="text-lg text-muted-foreground max-w-md mx-auto leading-relaxed">
                       {search
                         ? "Try a different search term"
-                        : `Your ${title.toLowerCase()} appears to be empty or try refreshing`}
+                        : `${title ? `Your ${title.toLowerCase()} appears to be empty or` : "No emails found,"} try refreshing`}
                     </p>
                   </div>
                 </div>

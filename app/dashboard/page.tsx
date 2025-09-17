@@ -6,6 +6,8 @@ import {
   useSentThreads,
   useTrashThreads,
   useSpamThreads,
+  useUnreadThreads,
+  useDraftThreads,
 } from "@/lib/EmailUtilities/queries";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { useState, useCallback } from "react";
@@ -26,9 +28,10 @@ export default function Dashboard({
 }) {
   const { isSignedIn, isLoaded } = useAuth();
   const { user } = useUser();
-  const [submittedSearch, setSubmittedSearch] = useState("in:inbox");
+  const [submittedSearch] = useState("in:inbox");
   const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
     useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const {
     data: stats,
@@ -46,22 +49,64 @@ export default function Dashboard({
     data: sentThreadsData,
     isLoading: sentThreadsLoading,
     refetch: refetchSentThreads,
-  } = useSentThreads(isLoaded && isSignedIn && activeTab === "sent");
+  } = useSentThreads(
+    isLoaded &&
+      isSignedIn &&
+      (activeTab === "sent" || selectedCategory === "sent")
+  );
 
   const {
     data: trashThreadsData,
     isLoading: trashThreadsLoading,
     refetch: refetchTrashThreads,
-  } = useTrashThreads(isLoaded && isSignedIn && activeTab === "trash");
+  } = useTrashThreads(
+    isLoaded &&
+      isSignedIn &&
+      (activeTab === "trash" || selectedCategory === "trash")
+  );
 
   const {
     data: spamThreadsData,
     isLoading: spamThreadsLoading,
     refetch: refetchSpamThreads,
-  } = useSpamThreads(isLoaded && isSignedIn && activeTab === "spam");
+  } = useSpamThreads(
+    isLoaded &&
+      isSignedIn &&
+      (activeTab === "spam" || selectedCategory === "spam")
+  );
 
-  // Get current data based on active tab
+  const {
+    data: unreadThreadsData,
+    isLoading: unreadThreadsLoading,
+    refetch: refetchUnreadThreads,
+  } = useUnreadThreads(isLoaded && isSignedIn && selectedCategory === "unread");
+
+  const {
+    data: draftThreadsData,
+    isLoading: draftThreadsLoading,
+    refetch: refetchDraftThreads,
+  } = useDraftThreads(isLoaded && isSignedIn && selectedCategory === "drafts");
+
+  // Get current data based on selected category or active tab
   const getCurrentThreadsData = () => {
+    if (selectedCategory) {
+      switch (selectedCategory) {
+        case "unread":
+          return unreadThreadsData;
+        case "sent":
+          return sentThreadsData;
+        case "drafts":
+          return draftThreadsData;
+        case "spam":
+          return spamThreadsData;
+        case "trash":
+          return trashThreadsData;
+        case "inbox":
+        default:
+          return inboxThreadsData;
+      }
+    }
+
     switch (activeTab) {
       case "sent":
         return sentThreadsData;
@@ -86,6 +131,24 @@ export default function Dashboard({
   };
 
   const getCurrentThreadsLoading = () => {
+    if (selectedCategory) {
+      switch (selectedCategory) {
+        case "unread":
+          return unreadThreadsLoading;
+        case "sent":
+          return sentThreadsLoading;
+        case "drafts":
+          return draftThreadsLoading;
+        case "spam":
+          return spamThreadsLoading;
+        case "trash":
+          return trashThreadsLoading;
+        case "inbox":
+        default:
+          return inboxThreadsLoading;
+      }
+    }
+
     switch (activeTab) {
       case "sent":
         return sentThreadsLoading;
@@ -104,6 +167,31 @@ export default function Dashboard({
   const threadsLoading = getCurrentThreadsLoading();
 
   const refetchCurrentThreads = useCallback(() => {
+    if (selectedCategory) {
+      switch (selectedCategory) {
+        case "unread":
+          refetchUnreadThreads();
+          break;
+        case "sent":
+          refetchSentThreads();
+          break;
+        case "drafts":
+          refetchDraftThreads();
+          break;
+        case "spam":
+          refetchSpamThreads();
+          break;
+        case "trash":
+          refetchTrashThreads();
+          break;
+        case "inbox":
+        default:
+          refetchInboxThreads();
+          break;
+      }
+      return;
+    }
+
     switch (activeTab) {
       case "sent":
         refetchSentThreads();
@@ -123,17 +211,19 @@ export default function Dashboard({
     }
   }, [
     activeTab,
+    selectedCategory,
     refetchInboxThreads,
     refetchSentThreads,
     refetchSpamThreads,
     refetchTrashThreads,
+    refetchUnreadThreads,
+    refetchDraftThreads,
   ]);
 
   const handleGetEmails = () => {
     refetchCurrentThreads();
   };
   const [activeMode, setActiveMode] = useState("normal");
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   return (
     <div className="min-h-screen bg-background">
@@ -173,7 +263,31 @@ export default function Dashboard({
                   value="normal"
                   className="flex-1 flex flex-col space-y-0 fade-in-scale"
                 >
-                  <EmailCategories onCategoryChange={setSelectedCategory} />
+                  <EmailCategories
+                    onCategoryChange={setSelectedCategory}
+                    stats={{
+                      inbox: {
+                        totalMessages: stats?.inbox?.totalMessages || 0,
+                        unreadMessages: stats?.inbox?.unreadMessages || 0,
+                      },
+                      sent: {
+                        totalMessages:
+                          stats?.otherLabels?.SENT?.messagesTotal || 0,
+                      },
+                      drafts: {
+                        totalMessages:
+                          stats?.otherLabels?.DRAFT?.messagesTotal || 0,
+                      },
+                      spam: {
+                        totalMessages:
+                          stats?.otherLabels?.SPAM?.messagesTotal || 0,
+                      },
+                      trash: {
+                        totalMessages:
+                          stats?.otherLabels?.TRASH?.messagesTotal || 0,
+                      },
+                    }}
+                  />
                   <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
                     {/* Loading States */}
                     {statsLoading && (
@@ -224,104 +338,18 @@ export default function Dashboard({
                         </CardContent>
                       </Card>
                     )}
-
-                    {/* Stats Overview */}
-                    {stats && (
-                      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-                        <Card className="border border-border hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-card to-card/80">
-                          <CardContent className="p-8">
-                            <div className="space-y-4">
-                              <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                                  Total Messages
-                                </h3>
-                                <div className="w-3 h-3 bg-primary rounded-full" />
-                              </div>
-                              <div className="space-y-2">
-                                <div className="text-4xl font-bold text-foreground">
-                                  {stats.inbox.totalMessages.toLocaleString()}
-                                </div>
-                                <p className="text-base text-muted-foreground">
-                                  {stats.inbox.readMessages.toLocaleString()}{" "}
-                                  read
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-
-                        <Card className="border border-border hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-card to-card/80">
-                          <CardContent className="p-8">
-                            <div className="space-y-4">
-                              <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                                  Unread Messages
-                                </h3>
-                                <div className="w-3 h-3 bg-orange-500 rounded-full" />
-                              </div>
-                              <div className="space-y-2">
-                                <div className="text-4xl font-bold text-foreground">
-                                  {stats.inbox.unreadMessages.toLocaleString()}
-                                </div>
-                                <p className="text-base text-muted-foreground">
-                                  {stats.inbox.unreadPercentage}% of total
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-
-                        <Card className="border border-border hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-card to-card/80">
-                          <CardContent className="p-8">
-                            <div className="space-y-4">
-                              <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                                  Conversations
-                                </h3>
-                                <div className="w-3 h-3 bg-green-500 rounded-full" />
-                              </div>
-                              <div className="space-y-2">
-                                <div className="text-4xl font-bold text-foreground">
-                                  {stats.inbox.totalThreads.toLocaleString()}
-                                </div>
-                                <p className="text-base text-muted-foreground">
-                                  Active threads
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-
-                        <Card className="border border-border hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-card to-card/80">
-                          <CardContent className="p-8">
-                            <div className="space-y-4">
-                              <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                                  Categories
-                                </h3>
-                                <div className="w-3 h-3 bg-purple-500 rounded-full" />
-                              </div>
-                              <div className="space-y-2">
-                                <div className="text-4xl font-bold text-foreground">
-                                  {Object.keys(stats.otherLabels).length}
-                                </div>
-                                <p className="text-base text-muted-foreground">
-                                  Label system
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
-                    )}
-
                     {/* Email Dashboard Component */}
                     <EmailDashboard
                       threadsData={threadsData}
                       threadsLoading={threadsLoading}
                       refetchThreads={refetchCurrentThreads}
-                      title=""
-                      activeTab={activeTab}
+                      title={
+                        selectedCategory
+                          ? selectedCategory.charAt(0).toUpperCase() +
+                            selectedCategory.slice(1)
+                          : ""
+                      }
+                      activeTab={selectedCategory || activeTab}
                     />
                   </div>
                 </TabsContent>

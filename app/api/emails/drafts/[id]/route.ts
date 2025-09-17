@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getOAuthToken } from '@/lib/auth';
-import { GmailManager } from '@/lib/gmail-manager';
+import { GmailManager } from '@/lib/EmailUtilities/gmail-manager';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
