@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 interface BlogPageProps {
-  params: {
+  params: Promise<{
     slug: string[];
-  };
+  }>;
 }
 
 export default async function BlogsBody({ params }: BlogPageProps) {
-  const slug = params.slug.join('/');
+  const { slug: slugArray } = await params;
+  const slug = slugArray.join('/');
   const blogResult = await getBlogBySlugAction(slug);
 
   if (!blogResult.success || !blogResult.data) {

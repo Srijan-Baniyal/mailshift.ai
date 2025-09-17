@@ -1,5 +1,5 @@
 import { getAllBlogsAction } from "@/actions/blogs/GetAllBlogs";
-import Link from "next/link";
+import BlogCard from "@/components/BlogCard";
 
 export default async function Blogs(){
     const blogsResult = await getAllBlogsAction();
@@ -25,28 +25,32 @@ export default async function Blogs(){
     }
 
     return (
-        <div className="p-8 max-w-4xl mx-auto">
-            <h1 className="text-3xl font-bold mb-8">All Blogs</h1>
-            
-            {blogs.map((blog) => (
-                <article key={blog.id} className="mb-12 border-b pb-8">
-                    <Link href={`/blogs/${encodeURIComponent(blog.heading.toLowerCase().replace(/\s+/g, '-'))}`}>
-                        <h2 className="text-2xl font-semibold mb-2 hover:text-blue-600 cursor-pointer transition-colors">
-                            {blog.heading}
-                        </h2>
-                    </Link>
-                    
-                    <div className="text-sm text-gray-600 mb-4">
-                        <span>By {blog.author}</span>
-                        <span className="mx-2">•</span>
-                        <span>{new Date(blog.date).toLocaleDateString()}</span>
-                    </div>
-                    
-                    {blog.excerpt && (
-                        <p className="text-gray-700 mb-4 italic">{blog.excerpt}</p>
-                    )}
-                </article>
-            ))}
+        <div className="min-h-screen dark:from-slate-900 dark:to-slate-800">
+            <div className="p-8 max-w-6xl mx-auto">
+                <div className="text-center mb-16">
+                    <h1 className="text-5xl font-bold bg-clip-text text-transparent mb-4">
+                        Our Blog
+                    </h1>
+                    <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+                        Discover insights, tutorials, and stories from our team
+                    </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {blogs.map((blog) => (
+                        <BlogCard
+                            key={blog.id}
+                            id={blog.id}
+                            title={blog.heading}
+                            excerpt={blog.excerpt}
+                            author={blog.author}
+                            date={blog.date}
+                            headerImage={blog.headerImage as string}
+                            slug={blog.heading.toLowerCase().replace(/\s+/g, '-')}
+                        />
+                    ))}
+                </div>
+            </div>
         </div>
     );
 }

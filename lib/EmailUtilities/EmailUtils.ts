@@ -74,6 +74,40 @@ export function extractHeaders(message: any) {
   };
 }
 
+export interface EmailAttachment {
+  attachmentId: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
+export function extractAttachments(message: any): EmailAttachment[] {
+  const attachments: EmailAttachment[] = [];
+
+  const findAttachments = (part: any) => {
+    if (part.filename && part.body?.attachmentId) {
+      attachments.push({
+        attachmentId: part.body.attachmentId,
+        filename: part.filename,
+        mimeType: part.mimeType || 'application/octet-stream',
+        size: part.body.size || 0,
+      });
+    }
+
+    if (part.parts) {
+      for (const subPart of part.parts) {
+        findAttachments(subPart);
+      }
+    }
+  };
+
+  if (message.payload) {
+    findAttachments(message.payload);
+  }
+
+  return attachments;
+}
+
 // Server-side: Heavy lifting, preference-independent processing
 export function preprocessEmailHtml(html: string): string {
   const sanitizeConfig: sanitizeHtml.IOptions = {
@@ -83,6 +117,16 @@ export function preprocessEmailHtml(html: string): string {
       'details',
       'summary',
       'style',
+      'span',
+      'div',
+      'i',
+      'b',
+      'strong',
+      'em',
+      'u',
+      'br',
+      'p',
+      'hr',
     ]),
 
     allowedAttributes: {
@@ -99,9 +143,19 @@ export function preprocessEmailHtml(html: string): string {
         'bgcolor',
         'colspan',
         'rowspan',
+        'aria-label',
+        'role',
+        'data-*',
       ],
       a: ['href', 'name', 'target', 'rel', 'class', 'style'],
       img: ['src', 'alt', 'width', 'height', 'class', 'style'],
+      span: ['class', 'style', 'data-icon', 'data-emoji'],
+      div: ['class', 'style', 'data-icon', 'data-emoji'],
+      i: ['class', 'style', 'data-icon', 'data-emoji'],
+      b: ['class', 'style', 'data-icon', 'data-emoji'],
+      strong: ['class', 'style', 'data-icon', 'data-emoji'],
+      em: ['class', 'style', 'data-icon', 'data-emoji'],
+      u: ['class', 'style', 'data-icon', 'data-emoji'],
     },
 
     // Allow only safe schemes - no blob for security
@@ -121,6 +175,12 @@ export function preprocessEmailHtml(html: string): string {
           },
         };
       },
+    },
+
+    // Preserve special characters and icon-related content
+    textFilter: (text) => {
+      // Preserve emoji and special characters (remove the regex that was filtering them out)
+      return text;
     },
   };
 
@@ -241,6 +301,14 @@ export function applyEmailPreferences(
       body {
         margin: 0;
         padding: 0;
+        font-family:
+          system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Helvetica Neue, Arial,
+          sans-serif,
+          "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+          "Segoe UI Symbol", "Noto Sans Symbols", "Android Emoji",
+          "EmojiSymbols", "Symbols", "Apple Symbols";
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
       }
 
       a {
@@ -256,6 +324,31 @@ export function applyEmailPreferences(
       ::selection {
         background: #b3d4fc;
         text-shadow: none;
+      }
+
+      /* Enhanced icon and emoji support */
+      .icon, .emoji, [class*="icon"], [class*="emoji"], [data-icon], [data-emoji] {
+        font-family:
+          "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+          "Segoe UI Symbol", "Noto Sans Symbols", "Android Emoji",
+          "EmojiSymbols", "Symbols", "Apple Symbols", sans-serif !important;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        display: inline-block;
+      }
+
+      /* Fallback for unknown characters */
+      .unknown-char, .missing-glyph {
+        font-family: "Noto Sans Symbols", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+        background: ${isDarkTheme ? '#374151' : '#f3f4f6'};
+        padding: 2px 4px;
+        border-radius: 3px;
+        border: 1px solid ${isDarkTheme ? '#4b5563' : '#d1d5db'};
+      }
+
+      /* Preserve original email styling but ensure font inheritance */
+      [style*="font-family"] {
+        font-family: inherit;
       }
 
       /* Styling for collapsed quoted text */
@@ -278,6 +371,16 @@ export function applyEmailPreferences(
 
       [data-theme-color="muted"] {
         color: ${isDarkTheme ? '#9CA3AF' : '#6B7280'};
+      }
+
+      /* Ensure proper rendering for icon fonts */
+      @font-face {
+        font-family: 'EmailIcons';
+        src: local('Apple Symbols'), local('Segoe UI Symbol'), local('Noto Sans Symbols');
+      }
+
+      .icon-font {
+        font-family: 'EmailIcons', system-ui, -apple-system, sans-serif;
       }
     </style>
   `;

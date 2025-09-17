@@ -10,6 +10,7 @@ import { useAuth } from "@clerk/nextjs";
 const navigationItems = [
   { name: "Home", href: "/" },
   { name: "About", href: "/about" },
+  { name: "Blogs" , href: "/blogs" },
   { name: "Contact", href: "mailto:john.rambo.9901@gmail.com" },
 ];
 

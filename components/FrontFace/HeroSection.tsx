@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HoverBorderGradient } from "./ui/hover-border-gradient";
-import { CountUp } from "./ui/counting-animation";
-import SpotlightButton from "./SpotLight";
+import { HoverBorderGradient } from "@/components/ui/hover-border-gradient";
+import { CountUp } from "@/components/ui/counting-animation";
+import SpotlightButton from "@/components/SpotLight";
 
 export default function HeroSection() {
   const [isVisible, setIsVisible] = useState(false);

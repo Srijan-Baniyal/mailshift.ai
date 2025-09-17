@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import axios from "axios";
-import { Textarea } from "./ui/textarea";
-import { Button } from "./ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -20,7 +20,7 @@ interface ChatResponse {
   providerMetadata?: any;
 }
 
-export default function AskGPT() {
+export default function AIDashboard() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const chatMutation = useMutation({
