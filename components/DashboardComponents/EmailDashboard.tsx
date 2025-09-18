@@ -807,15 +807,15 @@ export default function EmailDashboard({
                                 ref={emailBodyRef}
                                 className="prose dark:prose-invert max-w-none prose-lg"
                               >
-                                {processedHtml ? (
+                                {html || text ? (
                                   <EmailViewer
-                                    html={processedHtml}
+                                    html={html}
                                     text={text}
                                     height={600}
                                   />
                                 ) : (
                                   <pre className="whitespace-pre-wrap font-sans text-base leading-relaxed text-foreground">
-                                    {text}
+                                    No content available
                                   </pre>
                                 )}
                               </div>
