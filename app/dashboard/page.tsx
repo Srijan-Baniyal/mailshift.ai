@@ -253,11 +253,11 @@ export default function Dashboard({
       />
       <main className="h-[calc(100vh-4rem)] flex flex-col">
         <div className="flex-1 flex flex-col px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="flex justify-center mb-8">
+          <div className="mb-8">
             <Tabs
               value={activeMode}
               onValueChange={setActiveMode}
-              className="flex-1 flex flex-col max-w-6xl"
+              className="flex-1 w-full flex flex-col"
             >
               <TabsList className="grid grid-cols-2 mx-auto glass rounded-2xl p-2 border-0 shadow-lg hover-lift w-fit h-fit">
                 <TabsTrigger
@@ -282,12 +282,12 @@ export default function Dashboard({
                   className="flex-1 flex flex-col space-y-0 fade-in-scale"
                 >
                   {selectedCategory ? (
-                    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+                    <div className="max-w-7xl px-6 py-8 space-y-8">
                       {/* Loading States */}
                       {statsLoading && (
                         <Card className="border border-border shadow-xl">
-                          <CardContent className="p-16">
-                            <div className="flex flex-col items-center space-y-6">
+                          <CardContent className="p-8">
+                            <div className="w-full flex flex-col items-center space-y-6">
                               <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
                               <div className="text-center space-y-2">
                                 <p className="font-semibold text-foreground text-xl">
@@ -305,8 +305,8 @@ export default function Dashboard({
                       {/* Error States */}
                       {statsError && (
                         <Card className="border border-destructive/20 bg-destructive/5 shadow-xl">
-                          <CardContent className="p-12">
-                            <div className="text-center space-y-6">
+                          <CardContent className="p-8">
+                            <div className="w-full text-center space-y-6">
                               <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
                                 <span className="text-destructive text-2xl font-bold">
                                   !
@@ -354,7 +354,7 @@ export default function Dashboard({
                     </div>
                   )}
                   {selectedCategory && (
-                    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+                    <div className="max-w-7xl px-6 py-8 space-y-8">
                       {isMobile ? (
                         <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
                           <DrawerTrigger asChild>
