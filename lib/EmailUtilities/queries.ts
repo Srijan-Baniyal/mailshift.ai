@@ -117,6 +117,24 @@ const fetchGmailStats = async (): Promise<GmailStats> => {
   }
 };
 
+const fetchCachedGmailStats = async (): Promise<GmailStats> => {
+  try {
+    const response = await apiClient.get('/mails/stats/cached');
+    if (!response.data || response.status === 204) {
+      throw new Error('No cached stats');
+    }
+    if (response.data.error) {
+      throw new Error(response.data.error);
+    }
+    return response.data;
+  } catch (error:any) {
+    if (error.response) {
+      throw new Error(`Failed to fetch cached stats: ${error.response.statusText}`);
+    }
+    throw error;
+  }
+};
+
 // React Query hooks
 export const useMessagesWithMetadata = (enabled = true) => {
   return useQuery({
@@ -147,6 +165,18 @@ export const useGmailStats = (enabled = true) => {
     staleTime: 5000, // Consider data stale after 5 seconds
     retry: 3,
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+  });
+};
+
+export const useCachedGmailStats = (enabled = true) => {
+  return useQuery({
+    queryKey: ['gmail-stats-cached'],
+    queryFn: fetchCachedGmailStats,
+    enabled,
+    refetchInterval: enabled ? 10000 : false,
+    refetchIntervalInBackground: true,
+    staleTime: 5000,
+    retry: 1,
   });
 };
 

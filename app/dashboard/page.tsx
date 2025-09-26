@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  useGmailStats,
+  useCachedGmailStats,
   useEmailThreads,
   useSentThreads,
   useTrashThreads,
@@ -32,12 +32,11 @@ export default function Dashboard({
   const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
     useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-
   const {
     data: stats,
     isLoading: statsLoading,
     error: statsError,
-  } = useGmailStats(isLoaded && isSignedIn);
+  } = useCachedGmailStats(isLoaded && isSignedIn);
 
   const {
     data: inboxThreadsData,

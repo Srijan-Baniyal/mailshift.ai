@@ -1,0 +1,22 @@
+CREATE TABLE "gmail_stats" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"clerk_user_id" text NOT NULL,
+	"inbox_total_messages" integer DEFAULT 0 NOT NULL,
+	"inbox_total_threads" integer DEFAULT 0 NOT NULL,
+	"inbox_unread_messages" integer DEFAULT 0 NOT NULL,
+	"inbox_unread_threads" integer DEFAULT 0 NOT NULL,
+	"inbox_read_messages" integer DEFAULT 0 NOT NULL,
+	"inbox_read_threads" integer DEFAULT 0 NOT NULL,
+	"inbox_unread_percentage" real DEFAULT 0 NOT NULL,
+	"inbox_read_percentage" real DEFAULT 0 NOT NULL,
+	"inbox_label_info" jsonb,
+	"other_labels" jsonb,
+	"profile_email_address" text,
+	"profile_messages_total" integer,
+	"profile_threads_total" integer,
+	"profile_history_id" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_fetched_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "gmail_stats_clerk_user_id_unique" UNIQUE("clerk_user_id")
+);

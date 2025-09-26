@@ -1,12 +1,56 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { gmailApi } from "@/lib/EmailUtilities/server-api-client";
+import { db } from "@/database/client";
+import { gmailStats } from "@/database/schema";
+import { eq } from "drizzle-orm";
+import { storeGmailStats } from "@/actions/store/StoreStats";
 
 export async function GET() {
   try {
     const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    }
+
+    // Check if stats exist in database for this user
+    const existingStats = await db
+      .select()
+      .from(gmailStats)
+      .where(eq(gmailStats.clerkUserId, userId))
+      .limit(1);
+
+    // If stats exist and are less than 5 minutes old, return them
+    if (existingStats.length > 0) {
+      const stats = existingStats[0];
+      const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+      
+      if (stats.lastFetchedAt > fiveMinutesAgo) {
+        // Return cached stats from database
+        const response = {
+          inbox: {
+            totalMessages: stats.inboxTotalMessages,
+            totalThreads: stats.inboxTotalThreads,
+            unreadMessages: stats.inboxUnreadMessages,
+            unreadThreads: stats.inboxUnreadThreads,
+            readMessages: stats.inboxReadMessages,
+            readThreads: stats.inboxReadThreads,
+            unreadPercentage: stats.inboxUnreadPercentage,
+            readPercentage: stats.inboxReadPercentage,
+            labelInfo: stats.inboxLabelInfo,
+          },
+          otherLabels: stats.otherLabels,
+          profile: {
+            emailAddress: stats.profileEmailAddress,
+            messagesTotal: stats.profileMessagesTotal,
+            threadsTotal: stats.profileThreadsTotal,
+            historyId: stats.profileHistoryId,
+          },
+          timestamp: stats.lastFetchedAt.toISOString(),
+          source: 'database',
+        };
+        return NextResponse.json(response);
+      }
     }
 
     const labelsData = await gmailApi.getLabels();
@@ -161,7 +205,37 @@ export async function GET() {
         historyId: profileData.historyId,
       },
       timestamp: new Date().toISOString(),
+      source: 'gmail-api',
     };
+
+    // Store stats in database via shared server action
+    try {
+      await storeGmailStats({
+        inboxTotalMessages: inboxStats.messagesTotal,
+        inboxTotalThreads: inboxStats.threadsTotal,
+        inboxUnreadMessages: inboxStats.messagesUnread,
+        inboxUnreadThreads: inboxStats.threadsUnread,
+        inboxReadMessages: readMessages,
+        inboxReadThreads: readThreads,
+        inboxUnreadPercentage: parseFloat(unreadPercentage),
+        inboxReadPercentage: parseFloat(readPercentage),
+        inboxLabelInfo: {
+          id: "INBOX",
+          name: "INBOX",
+          type: "system",
+          listVisibility: labelStats["INBOX"]?.listVisibility || "N/A",
+          messageVisibility: labelStats["INBOX"]?.messageVisibility || "N/A",
+        },
+        otherLabels: additionalLabels,
+        profileEmailAddress: profileData.emailAddress,
+        profileMessagesTotal: profileData.messagesTotal,
+        profileThreadsTotal: profileData.threadsTotal,
+        profileHistoryId: profileData.historyId,
+      });
+    } catch (dbError) {
+      console.error("Error storing stats in database:", dbError);
+      // Don't fail the request if database storage fails
+    }
 
     return NextResponse.json(response);
   } catch (error) {

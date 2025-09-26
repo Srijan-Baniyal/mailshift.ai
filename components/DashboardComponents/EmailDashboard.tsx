@@ -227,6 +227,31 @@ export default function EmailDashboard({
     };
   }, []);
 
+  // Background stats refresh and store (on mount and every 5 minutes)
+  useEffect(() => {
+    let isCancelled = false;
+    const refresh = async () => {
+      try {
+        await fetch("/api/mails/stats", { cache: "no-store" });
+      } catch (e) {
+        // Silent fail; background update shouldn't impact UX
+      }
+    };
+    // initial trigger
+    refresh();
+    // interval every 10 seconds
+    const intervalId = setInterval(() => {
+      if (!isCancelled) {
+        refresh();
+      }
+    }, 10 * 1000);
+
+    return () => {
+      isCancelled = true;
+      clearInterval(intervalId);
+    };
+  }, []);
+
   // Intersection Observer for email body visibility
   useEffect(() => {
     const observer = new IntersectionObserver(
