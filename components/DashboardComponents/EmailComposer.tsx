@@ -1363,6 +1363,7 @@ export default function EmailComposer({
                 <div className="flex items-center justify-between pt-6 mt-auto border-t">
                   <div className="flex items-center gap-3">
                     <input
+                      title="Attach Files"
                       type="file"
                       multiple
                       onChange={handleFileSelect}

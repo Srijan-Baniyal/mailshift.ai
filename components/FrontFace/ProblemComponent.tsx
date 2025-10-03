@@ -166,6 +166,8 @@ export default function ProblemComponent() {
                 <div className="flex justify-center space-x-2 mt-6">
                   {challenges.map((_, index) => (
                     <button
+                    type="button"
+                    title="Select Challenge"
                       key={index}
                       onClick={() => setActiveCard(index)}
                       className={`w-2 h-2 rounded-full transition-all duration-300 ${

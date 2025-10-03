@@ -130,6 +130,8 @@ export default function PoweredByComponent() {
                   <div className="flex justify-center space-x-2">
                     {features.map((_, index) => (
                       <button
+                      type="button"
+                      title="Select Feature"
                         key={index}
                         onClick={() => setActiveFeature(index)}
                         className={`w-2 h-2 rounded-full transition-all duration-300 ${
