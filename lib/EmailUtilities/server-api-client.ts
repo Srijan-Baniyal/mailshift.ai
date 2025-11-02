@@ -518,4 +518,15 @@ export const gmailApi = {
       }
     });
   },
+
+  // Get history using History API for incremental sync
+  async getHistory(startHistoryId: string) {
+    return retryWithBackoff(async () => {
+      const client = await createAuthenticatedGmailClient();
+      const response = await client.get(
+        `/users/me/history?startHistoryId=${startHistoryId}&historyTypes=messageAdded&historyTypes=messageDeleted&historyTypes=labelAdded&historyTypes=labelRemoved`
+      );
+      return response.data;
+    });
+  },
 };
