@@ -20,7 +20,11 @@ export async function POST(request: Request) {
     }
     const body = await request.json();
     let { messages, model, system, prompt } = body || {};
-    if ((!messages || !Array.isArray(messages) || messages.length === 0) && typeof prompt === "string" && prompt.trim().length > 0) {
+    if (
+      (!messages || !Array.isArray(messages) || messages.length === 0) &&
+      typeof prompt === "string" &&
+      prompt.trim().length > 0
+    ) {
       messages = [{ role: "user", content: prompt }];
     }
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -33,15 +37,15 @@ export async function POST(request: Request) {
       role: msg.role,
       content: msg.content,
     }));
-    const selectedModel = typeof model === "string" && model.trim().length > 0
-      ? openai(model)
-      : openai("gpt-4o-mini");
+    const selectedModel =
+      typeof model === "string" && model.trim().length > 0
+        ? openai(model)
+        : openai("gpt-4o-mini");
 
     const systemPrompt =
       typeof system === "string" && system.trim().length > 0
         ? system
-        : "You are a helpful AI assistant. You can help with various tasks including text processing, answering questions, and general conversation. Be friendly and informative.";
-
+        : "You are a helpful AI assistant that supports text processing, Q&A, and conversation, and must always render math with double dollar signs (e.g., $$e^{ix} = cos(x) + isin(x)$$) so Streamdown displays it flawlessly.";
     const streaming = streamText({
       model: selectedModel,
       system: systemPrompt,
