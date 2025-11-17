@@ -56,17 +56,22 @@ export async function POST(request: NextRequest) {
 
       const account = accounts[0];
 
-      // Trigger incremental sync for this user
-      const syncEngine = new EmailSyncEngine(account.id, account.clerkUserId);
+      // Add sync job to queue for background processing
+      const { addSyncJob } = await import('@/lib/queue/email-sync-queue');
       
-      // Perform incremental sync in the background
-      syncEngine.performIncrementalSync(historyId).catch(error => {
-        console.error("Background sync failed:", error);
-      });
+      const job = await addSyncJob({
+        userId: account.clerkUserId,
+        accountId: account.id,
+        syncType: 'incremental',
+        historyId: historyId
+      }, 1); // High priority for webhook-triggered syncs
+      
+      console.log(`Queued incremental sync job ${job.id} for account ${account.id}`);
 
       return NextResponse.json({ 
         success: true, 
-        message: "Webhook processed successfully" 
+        message: "Webhook processed successfully",
+        jobId: job.id
       });
 
     } catch (parseError) {

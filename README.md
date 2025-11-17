@@ -1,100 +1,161 @@
-# 📧 MailShift.ai  
+# 📧 MailShift.ai
 
-**Your Inbox, Reimagined as a Knowledge Graph.**  
-Privacy-first. AI-powered. Hackathon-ready.  
+**Transform your inbox into an intelligent knowledge graph.**  
+AI-powered email management with Graph RAG for context-rich insights.
 
 ---
 
-## 🚀 What is MailShift.ai?  
+## 🚀 Overview
 
-MailShift.ai transforms your messy inbox into a **structured knowledge graph** you can query like a brain.  
+MailShift.ai reimagines email as a structured knowledge graph. Instead of searching through threads, ask natural language questions and get intelligent, context-aware answers.
 
-Instead of searching emails, you can ask:  
-
+**Ask questions like:**
 - *“What decisions were made about Project Alpha last month?”*
-- *“Who usually approves budget requests?”*  
-- *“Summarize all conversations where deadlines slipped.”*  
-
-Behind the scenes, MailShift.ai uses **Graph RAG (Graph-based Retrieval-Augmented Generation)** to connect people, topics, and threads — giving you **context-rich, privacy-conscious insights**.  
+- *“Who usually approves budget requests?”*
+- *“Summarize all conversations where deadlines slipped.”*
 
 ---
 
-## ✨ Why MailShift.ai?  
+## ✨ Key Features
 
-- 🔒 **Privacy-First** → Run locally with a self-hosted 120B model or hybrid with OpenAI.  
-- 🧠 **Graph RAG > Vector RAG** → Understands relationships, not just keywords.  
-- ⚡ **Hackathon-Ready** → Built with Next.js, Tailwind, GSAP, and OpenAI SDK.  
-- 🎨 **Visual Wow Factor** → Interactive graph visualization of your inbox.  
-- 📈 **Scalable** → Works for personal inboxes, teams, or enterprise knowledge graphs.  
-
----
-
-## 🛠️ Tech Stack  
-
-- **Frontend** → Next.js + TailwindCSS + GSAP (beautiful graph animations)  
-- **Backend** → Node.js + OpenAI SDK (embeddings + reasoning)  
-- **Graph Database** → Neo4j  
-- **LLM Options** →  
-  - OpenAI GPT models (fast prototyping)  
-  - Self-hosted 120B open-source model (privacy mode)  
+- 🧠 **Graph RAG** - Context-aware AI that understands relationships between people, topics, and conversations
+- 🔄 **Real-Time Sync** - Instant email updates via Gmail Watch API and background job queue
+- 🗄️ **Local Storage** - All emails stored in PostgreSQL for instant access and offline capability
+- 🎨 **Modern UI** - Next.js dashboard with rich editor and smooth animations
+- 🔒 **Privacy-First** - Your data stays in your control
+- 📈 **Scalable** - Designed to handle 1000+ concurrent users
 
 ---
 
-## ⚙️ How It Works  
+## 🛠️ Tech Stack
 
-1. **Ingest Emails** → Parse inbox (IMAP/Gmail API).  
-2. **Entity Extraction** → Identify people, topics, threads, attachments.  
-3. **Graph Building** → Store relationships in Neo4j.  
-4. **Query with AI** → Use Graph RAG + LLM to answer natural language questions.  
-5. **Visualize** → See your inbox as a living, interactive graph.  
+### Frontend
+- Next.js 15 (App Router)
+- TailwindCSS 4.x
+- Radix UI, shadcn/ui
+- TipTap editor
+- TanStack Query, Zustand
+
+### Backend
+- Node.js
+- PostgreSQL + Drizzle ORM
+- Clerk (auth)
+- Bull + Redis (queues)
+- Gmail API
+- OpenAI SDK
+
+### Infrastructure
+- Google Cloud Pub/Sub
+- Redis workers for background processing
 
 ---
 
-## 🎥 Demo Flow (Hackathon Pitch)  
+## 📦 Quick Start
 
-1. Upload a sample inbox.  
-2. Ask: *“Who’s blocking the design review?”* → Graph lights up.  
-3. Ask: *“Timeline of budget approvals?”* → Graph reconstructs the story.  
-4. Toggle **Privacy Mode** → Switch between OpenAI + local 120B model.  
-5. Judges go: 🤯  
+### Prerequisites
+- Node.js 18+
+- PostgreSQL
+- Redis
+- Google Cloud project (Gmail API + Pub/Sub)
+- Clerk account
 
----
-
-## 📦 Quick Start  
+### Installation
 
 ```bash
-# 1. Clone the repo (private)
-git clone <your-private-repo-url>
-cd mailshift.ai
+# 1. Clone the repository
+git clone <repository-url>
+cd mailshift
 
 # 2. Install dependencies
 pnpm install
 
-# 3. Setup environment
+# 3. Setup environment variables
 cp .env.example .env
-# Add your OpenAI API key + DB connection string
+# Edit .env with your credentials
 
-# 4. Run the dev server
-pnpm run dev
+# 4. Setup database
+pnpm db:push
+
+# 5. Start Redis (if running locally)
+brew services start redis  # macOS
+# or
+docker run -d -p 6379:6379 redis:alpine
+
+# 6. Run development server
+pnpm dev
+```
+
+### Environment Variables
+
+See `.env.example` for all required variables. Key ones:
+
+```env
+# Database
+DATABASE_URL=postgresql://...
+
+# Clerk Authentication
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=...
+CLERK_SECRET_KEY=...
+
+# Gmail API
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+
+# Redis
+REDIS_HOST=localhost
+REDIS_PORT=6379
+
+# OpenAI
+OPENAI_API_KEY=...
 ```
 
 ---
 
-## 🔮 Future Vision  
+## 🏗️ Architecture
 
-- 📊 Team-wide knowledge graphs (Slack, Notion, GitHub issues).  
-- 🧩 Plugins for Jira, Trello, Linear.  
-- 🧠 Memory Mode → Detect recurring patterns (e.g., “remind me if deadlines slip again”).  
-- 🔐 End-to-end encrypted local mode.  
+```
+Gmail → Watch API → Pub/Sub → Webhook → Redis Queue → Workers → Database → UI
+                                                          ↓
+                                                     AI Processing
+                                                          ↓
+                                                   Knowledge Graph
+```
+
+### Core Components
+1. Email Sync Engine (full + incremental)
+2. Gmail Watch API for real-time updates
+3. Bull + Redis background queue
+4. PostgreSQL storage with optimized schema
+5. Knowledge Graph (in progress)
+6. Graph RAG (planned)
 
 ---
 
-## 📜 License  
-
-All rights reserved. MailShift.ai is a closed-source project.  
+## 📚 Documentation
+- See the status and progress in: [README.PROGRESS.md](./README.PROGRESS.md)
 
 ---
 
-## 🌟 Hackathon Tagline  
+## 🔮 Roadmap
 
+### ✅ Phase 1: Email Storage (Complete)
+- Multi-tenant architecture, sync engine, storage, API endpoints
+
+### ✅ Phase 2: Real-Time Sync (Complete)
+- Gmail Watch API, Pub/Sub, queues, automated watch renewal
+
+### 🚧 Phase 3: Knowledge Graph (In Progress)
+- Entity extraction, relationships, graph storage and visualization
+
+### 📋 Phase 4: Graph RAG (Planned)
+- Vector search, subgraph retrieval, AI-powered insights
+
+---
+
+## 📜 License
+All rights reserved. MailShift.ai is a closed-source project.
+
+---
+
+## 🌟 Vision
 > **MailShift.ai — Not just email search. Your inbox, reimagined as a knowledge graph you can trust.**
