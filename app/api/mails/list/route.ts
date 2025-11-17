@@ -2,12 +2,36 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { EmailSyncEngine } from "@/lib/EmailUtilities/email-sync-engine";
 import { gmailApi } from "@/lib/EmailUtilities/server-api-client";
+import { applyRateLimit, rateLimiters, getRateLimitIdentifier } from "@/lib/security/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
     const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    }
+    
+    // Apply rate limiting for read operations
+    const identifier = getRateLimitIdentifier(request, userId);
+    const rateLimitResult = await applyRateLimit(rateLimiters.emailRead, identifier);
+    
+    if (!rateLimitResult.success) {
+      return NextResponse.json(
+        { 
+          success: false,
+          error: "Rate limit exceeded",
+          message: "Too many requests. Please try again later.",
+          retryAfter: Math.ceil((rateLimitResult.reset - Date.now()) / 1000)
+        },
+        { 
+          status: 429,
+          headers: {
+            'X-RateLimit-Limit': rateLimitResult.limit.toString(),
+            'X-RateLimit-Remaining': rateLimitResult.remaining.toString(),
+            'X-RateLimit-Reset': new Date(rateLimitResult.reset).toISOString(),
+          }
+        }
+      );
     }
 
     const { searchParams } = new URL(request.url);

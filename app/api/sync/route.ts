@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { EmailSyncEngine } from "@/lib/EmailUtilities/email-sync-engine";
 import { gmailWatchAPI } from "@/lib/EmailUtilities/gmail-watch-api";
+import { applyRateLimit, rateLimiters, getRateLimitIdentifier } from "@/lib/security/rate-limit";
 
 /**
  * POST /api/sync/emails - Trigger email sync
@@ -15,6 +16,30 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const { syncType = "incremental", maxThreads = 100 } = body;
+    
+    // Apply rate limiting based on sync type
+    const ratelimiter = syncType === "full" ? rateLimiters.syncFull : rateLimiters.syncIncremental;
+    const identifier = getRateLimitIdentifier(request, userId);
+    const rateLimitResult = await applyRateLimit(ratelimiter, identifier);
+    
+    if (!rateLimitResult.success) {
+      return NextResponse.json(
+        { 
+          success: false,
+          error: "Rate limit exceeded",
+          message: `Too many ${syncType} sync requests. Please try again later.`,
+          retryAfter: Math.ceil((rateLimitResult.reset - Date.now()) / 1000)
+        },
+        { 
+          status: 429,
+          headers: {
+            'X-RateLimit-Limit': rateLimitResult.limit.toString(),
+            'X-RateLimit-Remaining': rateLimitResult.remaining.toString(),
+            'X-RateLimit-Reset': new Date(rateLimitResult.reset).toISOString(),
+          }
+        }
+      );
+    }
 
     const syncEngine = await EmailSyncEngine.createForCurrentUser();
     

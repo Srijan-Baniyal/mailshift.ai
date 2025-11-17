@@ -3,13 +3,30 @@ import { EmailSyncEngine } from "@/lib/EmailUtilities/email-sync-engine";
 import { db } from "@/database/client";
 import { emailAccounts } from "@/database/schema";
 import { eq } from "drizzle-orm";
+import { verifyWebhook } from "@/lib/security/webhook-verification";
+import { applyRateLimit, rateLimiters, getRateLimitIdentifier } from "@/lib/security/rate-limit";
 
 /**
  * POST /api/gmail-webhook - Handle Gmail Watch notifications
  */
 export async function POST(request: NextRequest) {
   try {
-    // Verify the request is from Google Pub/Sub
+    // Apply rate limiting to prevent abuse
+    const identifier = getRateLimitIdentifier(request);
+    const rateLimitResult = await applyRateLimit(rateLimiters.webhook, identifier);
+    
+    if (!rateLimitResult.success) {
+      console.warn(`Rate limit exceeded for webhook from ${identifier}`);
+      return NextResponse.json(
+        { 
+          error: "Too many requests",
+          retryAfter: Math.ceil((rateLimitResult.reset - Date.now()) / 1000)
+        }, 
+        { status: 429 }
+      );
+    }
+
+    // Get headers for verification
     const signature = request.headers.get('x-goog-signature');
     const timestamp = request.headers.get('x-goog-timestamp');
     
@@ -19,6 +36,18 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.text();
+    
+    // Verify webhook signature and timestamp
+    const webhookSecret = process.env.WEBHOOK_SECRET || '';
+    const verification = verifyWebhook(body, signature, timestamp, webhookSecret);
+    
+    if (!verification.valid) {
+      console.error(`Webhook verification failed: ${verification.reason}`);
+      return NextResponse.json(
+        { error: "Webhook verification failed", reason: verification.reason },
+        { status: 401 }
+      );
+    }
     
     try {
       // Parse the Pub/Sub message
