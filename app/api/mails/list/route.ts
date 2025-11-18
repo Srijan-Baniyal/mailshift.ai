@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { EmailSyncEngine } from "@/lib/EmailUtilities/email-sync-engine";
 import { gmailApi } from "@/lib/EmailUtilities/server-api-client";
 import { applyRateLimit, rateLimiters, getRateLimitIdentifier } from "@/lib/security/rate-limit";
+import { EmailCache } from "@/lib/cache/redis-cache";
 
 export async function GET(request: NextRequest) {
   try {
@@ -38,8 +39,26 @@ export async function GET(request: NextRequest) {
     const query = searchParams.get('query') || 'in:inbox';
     const maxResults = parseInt(searchParams.get('maxResults') || '10');
     const useStored = searchParams.get('useStored') !== 'false'; // Default to true
+    const useCache = searchParams.get('useCache') !== 'false'; // Default to true
 
-    // Try to get from stored data first
+    // Try Redis cache first for instant response
+    if (useCache) {
+      try {
+        const cachedData = await EmailCache.getEmailList(userId, query);
+        if (cachedData) {
+          return NextResponse.json({ 
+            success: true, 
+            data: { messages: cachedData },
+            source: 'redis-cache'
+          });
+        }
+      } catch (error) {
+        console.error("Redis cache read error:", error);
+        // Continue to next layer
+      }
+    }
+
+    // Try to get from stored data (database)
     if (useStored) {
       try {
         const syncEngine = await EmailSyncEngine.createForCurrentUser();
@@ -55,6 +74,13 @@ export async function GET(request: NextRequest) {
             date: thread.latestDate || "",
             snippet: thread.snippet || ""
           }));
+
+          // Cache in Redis for next time
+          if (useCache) {
+            EmailCache.cacheEmailList(userId, query, messages).catch(err => 
+              console.error('Failed to cache email list:', err)
+            );
+          }
 
           return NextResponse.json({ 
             success: true, 
@@ -108,7 +134,18 @@ export async function GET(request: NextRequest) {
       })
     );
     
-    return NextResponse.json({ success: true, data: { messages: messagesWithMetadata } });
+    // Cache the fetched data in Redis
+    if (useCache) {
+      EmailCache.cacheEmailList(userId, query, messagesWithMetadata).catch(err => 
+        console.error('Failed to cache email list from Gmail:', err)
+      );
+    }
+    
+    return NextResponse.json({ 
+      success: true, 
+      data: { messages: messagesWithMetadata },
+      source: 'gmail-api' 
+    });
   } catch (error) {
     console.error("Error getting messages with metadata:", error);
     return NextResponse.json(

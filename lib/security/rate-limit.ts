@@ -97,7 +97,6 @@ export function getRateLimitIdentifier(
   const ip = 
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     request.headers.get('x-real-ip') ||
-    request.ip ||
     'unknown';
 
   return `ip:${ip}`;
@@ -216,7 +215,7 @@ export async function checkRateLimit(
   identifier: string
 ): Promise<boolean> {
   try {
-    const key = `${ratelimiter.prefix || 'ratelimit'}:${identifier}`;
+    // Note: prefix is protected, so we use a generic key
     // This is a simple check - implement based on your Redis structure
     // For sliding window, check current count against limit
     return true; // Simplified - actual implementation depends on limiter type

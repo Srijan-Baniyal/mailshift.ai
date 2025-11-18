@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  useCachedGmailStats,
+  useGmailStats,
   useEmailThreads,
   useSentThreads,
   useTrashThreads,
@@ -21,13 +21,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Mail, Sparkles } from "lucide-react";
 import EmailCategories from "@/components/DashboardComponents/EmailCategories";
 
-export default function Dashboard({
-  activeTab = "inbox",
-}: {
-  activeTab?: string;
-}) {
+export default function Dashboard() {
   const { isSignedIn, isLoaded } = useAuth();
   const { user } = useUser();
+  const [activeTab, setActiveTab] = useState("inbox");
   const [submittedSearch] = useState("in:inbox");
   const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
     useState(false);
@@ -36,7 +33,7 @@ export default function Dashboard({
     data: stats,
     isLoading: statsLoading,
     error: statsError,
-  } = useCachedGmailStats(isLoaded && isSignedIn);
+  } = useGmailStats(isLoaded && isSignedIn);
 
   const {
     data: inboxThreadsData,

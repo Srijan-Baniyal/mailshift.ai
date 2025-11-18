@@ -5,6 +5,7 @@ import { db } from "@/database/client";
 import { gmailStats } from "@/database/schema";
 import { eq } from "drizzle-orm";
 import { storeGmailStats } from "@/actions/store/StoreStats";
+import { EmailCache } from "@/lib/cache/redis-cache";
 
 export async function GET() {
   try {
@@ -13,12 +14,33 @@ export async function GET() {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
+    // Try Redis cache first for instant response (1-3 minutes cache)
+    try {
+      const cachedStats = await EmailCache.getStats(userId);
+      if (cachedStats) {
+        return NextResponse.json({
+          ...cachedStats,
+          source: 'redis-cache',
+          cached: true
+        });
+      }
+    } catch (error) {
+      console.error("Redis cache read error for stats:", error);
+      // Continue to database layer
+    }
+
     // Check if stats exist in database for this user
-    const existingStats = await db
-      .select()
-      .from(gmailStats)
-      .where(eq(gmailStats.clerkUserId, userId))
-      .limit(1);
+    let existingStats: any[] = [];
+    try {
+      existingStats = await db
+        .select()
+        .from(gmailStats)
+        .where(eq(gmailStats.clerkUserId, userId))
+        .limit(1);
+    } catch (dbError) {
+      console.error("Database connection error, falling back to Gmail API:", dbError);
+      // Continue to fetch fresh data from Gmail API
+    }
 
     // If stats exist and are less than 5 minutes old, return them
     if (existingStats.length > 0) {
@@ -49,6 +71,12 @@ export async function GET() {
           timestamp: stats.lastFetchedAt.toISOString(),
           source: 'database',
         };
+        
+        // Cache in Redis for fast subsequent access
+        EmailCache.cacheStats(userId, response).catch(err => 
+          console.error('Failed to cache stats in Redis:', err)
+        );
+        
         return NextResponse.json(response);
       }
     }
@@ -208,9 +236,14 @@ export async function GET() {
       source: 'gmail-api',
     };
 
+    // Cache in Redis for fast subsequent access
+    EmailCache.cacheStats(userId, response).catch(err => 
+      console.error('Failed to cache stats in Redis:', err)
+    );
+
     // Store stats in database via shared server action
     try {
-      await storeGmailStats({
+      const storeResult = await storeGmailStats({
         inboxTotalMessages: inboxStats.messagesTotal,
         inboxTotalThreads: inboxStats.threadsTotal,
         inboxUnreadMessages: inboxStats.messagesUnread,
@@ -232,6 +265,10 @@ export async function GET() {
         profileThreadsTotal: profileData.threadsTotal,
         profileHistoryId: profileData.historyId,
       });
+      
+      if (storeResult.success) {
+        console.log(`📊 Stats ${storeResult.changed ? 'updated' : 'unchanged'}: ${storeResult.message}`);
+      }
     } catch (dbError) {
       console.error("Error storing stats in database:", dbError);
       // Don't fail the request if database storage fails

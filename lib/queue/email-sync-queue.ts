@@ -1,5 +1,6 @@
 import Bull from 'bull';
 import { EmailSyncEngine } from '@/lib/EmailUtilities/email-sync-engine';
+import { invalidateUserEmailCache } from '@/lib/cache/redis-cache';
 
 export interface SyncJobData {
   userId: string;
@@ -80,6 +81,15 @@ emailSyncQueue.process('sync', 5, async (job) => {
     await job.progress(100);
     
     console.log(`Sync completed for user ${userId}:`, result);
+    
+    // Invalidate user's email cache after successful sync
+    try {
+      await invalidateUserEmailCache(userId);
+      console.log(`Cache invalidated for user ${userId} after sync`);
+    } catch (cacheError) {
+      console.error(`Failed to invalidate cache for user ${userId}:`, cacheError);
+      // Don't fail the sync job if cache invalidation fails
+    }
     
     return result;
   } catch (error) {

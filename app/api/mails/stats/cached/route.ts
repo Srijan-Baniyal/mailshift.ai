@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { db } from "@/database/client";
 import { gmailStats } from "@/database/schema";
 import { eq } from "drizzle-orm";
+import { EmailCache } from "@/lib/cache/redis-cache";
 
 export async function GET() {
   try {
@@ -11,6 +12,20 @@ export async function GET() {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
+    // Try Redis cache first
+    try {
+      const cachedStats = await EmailCache.getStats(userId);
+      if (cachedStats) {
+        return NextResponse.json({
+          ...cachedStats,
+          source: 'redis-cache',
+        });
+      }
+    } catch (error) {
+      console.error("Redis cache read error:", error);
+    }
+
+    // Fall back to database
     const existingStats = await db
       .select()
       .from(gmailStats)
@@ -44,6 +59,11 @@ export async function GET() {
       timestamp: stats.lastFetchedAt?.toISOString?.() || new Date().toISOString(),
       source: 'database',
     };
+
+    // Cache in Redis for faster subsequent access
+    EmailCache.cacheStats(userId, response).catch(err => 
+      console.error('Failed to cache stats in Redis:', err)
+    );
 
     return NextResponse.json(response);
   } catch (error) {

@@ -18,7 +18,7 @@ export async function GET() {
     const queueStats = await getQueueStats();
     
     // Get watch renewal status
-    let watchStatus;
+    let watchStatus: any[] = [];
     try {
       watchStatus = await getWatchRenewalStatus();
     } catch (error) {

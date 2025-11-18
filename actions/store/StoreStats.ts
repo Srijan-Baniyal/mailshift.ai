@@ -56,7 +56,34 @@ export async function storeGmailStats(stats: GmailStatsInput) {
     let result;
 
     if (existingStats.length > 0) {
-      // Update existing stats
+      // Check if data has actually changed (compare key metrics)
+      const existing = existingStats[0];
+      const hasChanged = 
+        existing.inboxTotalMessages !== stats.inboxTotalMessages ||
+        existing.inboxUnreadMessages !== stats.inboxUnreadMessages ||
+        existing.inboxTotalThreads !== stats.inboxTotalThreads ||
+        existing.profileMessagesTotal !== stats.profileMessagesTotal;
+
+      if (!hasChanged) {
+        // Data hasn't changed, just update lastFetchedAt timestamp
+        result = await db
+          .update(gmailStats)
+          .set({ 
+            lastFetchedAt: new Date(),
+          })
+          .where(eq(gmailStats.clerkUserId, userId))
+          .returning();
+        
+        return {
+          success: true,
+          data: result[0],
+          isUpdate: true,
+          changed: false,
+          message: "Stats unchanged, updated timestamp only"
+        };
+      }
+
+      // Data has changed, perform full update
       result = await db
         .update(gmailStats)
         .set(statsData)
@@ -77,6 +104,8 @@ export async function storeGmailStats(stats: GmailStatsInput) {
       success: true,
       data: result[0],
       isUpdate: existingStats.length > 0,
+      changed: true,
+      message: existingStats.length > 0 ? "Stats updated with new data" : "Stats created"
     };
   } catch (error) {
     console.error("Error storing Gmail stats:", error);
