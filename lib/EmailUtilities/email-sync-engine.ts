@@ -507,6 +507,21 @@ export class EmailSyncEngine {
       
       // Store full content
       await this.storeMessageContent(newMessage.id, messageData);
+      
+      // Queue entity extraction if enabled
+      if (process.env.ENABLE_ENTITY_EXTRACTION === 'true') {
+        try {
+          const { addEntityExtractionJob } = await import('@/lib/queue/email-sync-queue');
+          await addEntityExtractionJob({
+            messageId: newMessage.id,
+            accountId: this.accountId,
+            userId: this.clerkUserId
+          });
+        } catch (error) {
+          console.error('Failed to queue entity extraction:', error);
+          // Don't fail the sync if entity extraction queueing fails
+        }
+      }
     } else {
       // Update existing message
       await db.update(emailMessages)

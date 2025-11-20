@@ -1,6 +1,11 @@
 import Bull from 'bull';
 import { EmailSyncEngine } from '@/lib/EmailUtilities/email-sync-engine';
 import { invalidateUserEmailCache } from '@/lib/cache/redis-cache';
+import { extractEntitiesFromEmail } from '@/lib/knowledge-graph/entity-extractor';
+import { processEmailForGraph } from '@/lib/knowledge-graph/neo4j-graph-service';
+import { db } from '@/database';
+import { emailMessages } from '@/database/schema';
+import { eq } from 'drizzle-orm';
 
 export interface SyncJobData {
   userId: string;
@@ -8,6 +13,12 @@ export interface SyncJobData {
   syncType: 'incremental' | 'full';
   historyId?: string;
   maxThreads?: number;
+}
+
+export interface EntityExtractionJobData {
+  messageId: number;
+  accountId: number;
+  userId: string;
 }
 
 // Create Redis connection config
@@ -55,6 +66,24 @@ export const watchRenewalQueue = new Bull('watch-renewal', {
       type: 'exponential',
       delay: 5000,
     },
+  }
+});
+
+// Create entity extraction queue
+export const entityExtractionQueue = new Bull<EntityExtractionJobData>('entity-extraction', {
+  redis: redisConfig,
+  settings: {
+    stalledInterval: 60000,
+    maxStalledCount: 1,
+  },
+  defaultJobOptions: {
+    attempts: 2,
+    backoff: {
+      type: 'exponential',
+      delay: 3000,
+    },
+    removeOnComplete: 100,
+    removeOnFail: 50,
   }
 });
 
@@ -121,6 +150,74 @@ watchRenewalQueue.process('renew', 3, async (job) => {
   }
 });
 
+// Process entity extraction jobs
+entityExtractionQueue.process('extract', 3, async (job) => {
+  const { messageId, accountId, userId } = job.data;
+  
+  console.log(`Extracting entities for message ${messageId}`);
+  
+  try {
+    // Fetch email from database
+    const messages = await db
+      .select()
+      .from(emailMessages)
+      .where(eq(emailMessages.id, messageId))
+      .limit(1);
+    
+    if (messages.length === 0) {
+      console.warn(`Message ${messageId} not found`);
+      return { success: false, reason: 'Message not found' };
+    }
+    
+    const message = messages[0];
+    
+    // Skip if no content to extract from
+    if (!message.subject && !message.bodyPreview) {
+      console.log(`Message ${messageId} has no content to extract`);
+      return { success: false, reason: 'No content' };
+    }
+    
+    // Extract entities
+    const extractionResult = await extractEntitiesFromEmail(
+      message.subject || '',
+      message.bodyPreview || '',
+      message.senderEmail || '',
+      message.senderName || undefined,
+      (message.toRecipients as any[]) || []
+    );
+    
+    // Store in Neo4j if entities found
+    if (extractionResult.entities.length > 0) {
+      await processEmailForGraph(
+        extractionResult,
+        accountId,
+        messageId,
+        message.subject || '',
+        message.dateSent || new Date(),
+        message.senderEmail || '',
+        ((message.toRecipients as any[]) || []).map((r: any) => r.email).filter(Boolean)
+      );
+      
+      console.log(`Extracted ${extractionResult.entities.length} entities for message ${messageId}`);
+      
+      return {
+        success: true,
+        entitiesCount: extractionResult.entities.length,
+        entityTypes: extractionResult.entities.reduce((acc: any, e: any) => {
+          acc[e.type] = (acc[e.type] || 0) + 1;
+          return acc;
+        }, {})
+      };
+    } else {
+      console.log(`No entities extracted for message ${messageId}`);
+      return { success: true, entitiesCount: 0 };
+    }
+  } catch (error) {
+    console.error(`Entity extraction failed for message ${messageId}:`, error);
+    throw error;
+  }
+});
+
 // Queue event handlers
 emailSyncQueue.on('completed', (job, result) => {
   console.log(`Job ${job.id} completed:`, result);
@@ -142,6 +239,14 @@ watchRenewalQueue.on('failed', (job, err) => {
   console.error(`Watch renewal job ${job?.id} failed:`, err);
 });
 
+entityExtractionQueue.on('completed', (job, result) => {
+  console.log(`Entity extraction job ${job.id} completed:`, result);
+});
+
+entityExtractionQueue.on('failed', (job, err) => {
+  console.error(`Entity extraction job ${job?.id} failed:`, err);
+});
+
 // Helper function to add sync job to queue
 export async function addSyncJob(data: SyncJobData, priority?: number) {
   return emailSyncQueue.add('sync', data, {
@@ -158,6 +263,20 @@ export async function addWatchRenewalJob(accountId: number, userId: string) {
   });
 }
 
+// Helper function to add entity extraction job
+export async function addEntityExtractionJob(data: EntityExtractionJobData) {
+  // Only queue if entity extraction is enabled
+  if (process.env.ENABLE_ENTITY_EXTRACTION !== 'true') {
+    return null;
+  }
+  
+  return entityExtractionQueue.add('extract', data, {
+    priority: 7, // Lower priority than sync jobs
+    attempts: 2,
+    delay: 2000, // Wait 2 seconds before processing
+  });
+}
+
 // Helper function to get queue statistics
 export async function getQueueStats() {
   const [
@@ -167,6 +286,10 @@ export async function getQueueStats() {
     syncFailed,
     renewalWaiting,
     renewalActive,
+    extractionWaiting,
+    extractionActive,
+    extractionCompleted,
+    extractionFailed,
   ] = await Promise.all([
     emailSyncQueue.getWaitingCount(),
     emailSyncQueue.getActiveCount(),
@@ -174,6 +297,10 @@ export async function getQueueStats() {
     emailSyncQueue.getFailedCount(),
     watchRenewalQueue.getWaitingCount(),
     watchRenewalQueue.getActiveCount(),
+    entityExtractionQueue.getWaitingCount(),
+    entityExtractionQueue.getActiveCount(),
+    entityExtractionQueue.getCompletedCount(),
+    entityExtractionQueue.getFailedCount(),
   ]);
   
   return {
@@ -186,6 +313,12 @@ export async function getQueueStats() {
     watchRenewal: {
       waiting: renewalWaiting,
       active: renewalActive,
+    },
+    entityExtraction: {
+      waiting: extractionWaiting,
+      active: extractionActive,
+      completed: extractionCompleted,
+      failed: extractionFailed,
     }
   };
 }
@@ -195,5 +328,6 @@ export async function closeQueues() {
   await Promise.all([
     emailSyncQueue.close(),
     watchRenewalQueue.close(),
+    entityExtractionQueue.close(),
   ]);
 }
