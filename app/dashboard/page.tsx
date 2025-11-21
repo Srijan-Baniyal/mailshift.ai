@@ -18,8 +18,18 @@ import EmailDashboard from "@/components/DashboardComponents/EmailDashboard";
 import DashboardNavbar from "@/components/DashboardComponents/DashboardNavbar";
 import AIDashboard from "@/components/AiComponents/aiDashboard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Sparkles } from "lucide-react";
+import { Mail, Sparkles, Menu } from "lucide-react";
 import EmailCategories from "@/components/DashboardComponents/EmailCategories";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useIsMobile } from "@/hooks/use-mobile";
+import DashboardHero from "@/components/DashboardComponents/DashboardHero";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerTrigger,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 
 export default function Dashboard() {
   const { isSignedIn, isLoaded } = useAuth();
@@ -28,7 +38,12 @@ export default function Dashboard() {
   const [submittedSearch] = useState("in:inbox");
   const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
     useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const selectedCategory = searchParams.get("category") || null;
+  const isMobile = useIsMobile();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
   const {
     data: stats,
     isLoading: statsLoading,
@@ -221,6 +236,10 @@ export default function Dashboard() {
   };
   const [activeMode, setActiveMode] = useState("normal");
 
+  const handleViewInbox = () => {
+    router.push("/dashboard?category=inbox");
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Page Header */}
@@ -231,11 +250,11 @@ export default function Dashboard() {
       />
       <main className="h-[calc(100vh-4rem)] flex flex-col">
         <div className="flex-1 flex flex-col px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="flex justify-center mb-8">
+          <div className="mb-8">
             <Tabs
               value={activeMode}
               onValueChange={setActiveMode}
-              className="flex-1 flex flex-col max-w-6xl"
+              className="flex-1 w-full flex flex-col"
             >
               <TabsList className="grid grid-cols-2 mx-auto glass rounded-2xl p-2 border-0 shadow-lg hover-lift w-fit h-fit">
                 <TabsTrigger
@@ -259,95 +278,148 @@ export default function Dashboard() {
                   value="normal"
                   className="flex-1 flex flex-col space-y-0 fade-in-scale"
                 >
-                  <EmailCategories
-                    onCategoryChange={setSelectedCategory}
-                    stats={{
-                      inbox: {
-                        totalMessages: stats?.inbox?.totalMessages || 0,
-                        unreadMessages: stats?.inbox?.unreadMessages || 0,
-                      },
-                      sent: {
-                        totalMessages:
-                          stats?.otherLabels?.SENT?.messagesTotal || 0,
-                      },
-                      drafts: {
-                        totalMessages:
-                          stats?.otherLabels?.DRAFT?.messagesTotal || 0,
-                      },
-                      spam: {
-                        totalMessages:
-                          stats?.otherLabels?.SPAM?.messagesTotal || 0,
-                      },
-                      trash: {
-                        totalMessages:
-                          stats?.otherLabels?.TRASH?.messagesTotal || 0,
-                      },
-                    }}
-                  />
-                  <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-                    {/* Loading States */}
-                    {statsLoading && (
-                      <Card className="border border-border shadow-xl">
-                        <CardContent className="p-16">
-                          <div className="flex flex-col items-center space-y-6">
-                            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                            <div className="text-center space-y-2">
-                              <p className="font-semibold text-foreground text-xl">
-                                Loading Gmail Analytics
-                              </p>
-                              <p className="text-base text-muted-foreground">
-                                Fetching your email insights...
-                              </p>
+                  {selectedCategory ? (
+                    <div className="max-w-7xl px-6 py-8 space-y-8">
+                      {/* Loading States */}
+                      {statsLoading && (
+                        <Card className="border border-border shadow-xl">
+                          <CardContent className="p-8">
+                            <div className="w-full flex flex-col items-center space-y-6">
+                              <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                              <div className="text-center space-y-2">
+                                <p className="font-semibold text-foreground text-xl">
+                                  Loading Gmail Analytics
+                                </p>
+                                <p className="text-base text-muted-foreground">
+                                  Fetching your email insights...
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
+                          </CardContent>
+                        </Card>
+                      )}
 
-                    {/* Error States */}
-                    {statsError && (
-                      <Card className="border border-destructive/20 bg-destructive/5 shadow-xl">
-                        <CardContent className="p-12">
-                          <div className="text-center space-y-6">
-                            <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
-                              <span className="text-destructive text-2xl font-bold">
-                                !
-                              </span>
+                      {/* Error States */}
+                      {statsError && (
+                        <Card className="border border-destructive/20 bg-destructive/5 shadow-xl">
+                          <CardContent className="p-8">
+                            <div className="w-full text-center space-y-6">
+                              <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
+                                <span className="text-destructive text-2xl font-bold">
+                                  !
+                                </span>
+                              </div>
+                              <div className="space-y-3">
+                                <h3 className="font-bold text-destructive text-xl">
+                                  Unable to Load Statistics
+                                </h3>
+                                <p className="text-base text-muted-foreground">
+                                  {statsError.message}
+                                </p>
+                                <Button
+                                  variant="outline"
+                                  size="lg"
+                                  className="mt-4 bg-transparent shadow-lg hover:shadow-xl transition-all duration-300"
+                                  onClick={() => window.location.reload()}
+                                >
+                                  Try Again
+                                </Button>
+                              </div>
                             </div>
-                            <div className="space-y-3">
-                              <h3 className="font-bold text-destructive text-xl">
-                                Unable to Load Statistics
-                              </h3>
-                              <p className="text-base text-muted-foreground">
-                                {statsError.message}
-                              </p>
-                              <Button
-                                variant="outline"
-                                size="lg"
-                                className="mt-4 bg-transparent shadow-lg hover:shadow-xl transition-all duration-300"
-                                onClick={() => window.location.reload()}
-                              >
-                                Try Again
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
-                    {/* Email Dashboard Component */}
-                    <EmailDashboard
-                      threadsData={threadsData}
-                      threadsLoading={threadsLoading}
-                      refetchThreads={refetchCurrentThreads}
-                      title={
-                        selectedCategory
-                          ? selectedCategory.charAt(0).toUpperCase() +
-                            selectedCategory.slice(1)
-                          : ""
-                      }
-                      activeTab={selectedCategory || activeTab}
-                    />
-                  </div>
+                          </CardContent>
+                        </Card>
+                      )}
+                      {/* Email Dashboard Component */}
+                      <EmailDashboard
+                        threadsData={threadsData}
+                        threadsLoading={threadsLoading}
+                        refetchThreads={refetchCurrentThreads}
+                        title={
+                          selectedCategory.charAt(0).toUpperCase() +
+                          selectedCategory.slice(1)
+                        }
+                        activeTab={selectedCategory}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex-1">
+                      <DashboardHero
+                        stats={stats}
+                        onCompose={() => setIsFullscreenComposerOpen(true)}
+                        onViewInbox={handleViewInbox}
+                      />
+                    </div>
+                  )}
+                  {selectedCategory && (
+                    <div className="max-w-7xl px-6 py-8 space-y-8">
+                      {isMobile ? (
+                        <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+                          <DrawerTrigger asChild>
+                            <Button variant="outline" className="mb-4">
+                              <Menu className="h-4 w-4 mr-2" />
+                              Categories
+                            </Button>
+                          </DrawerTrigger>
+                          <DrawerContent>
+                            <DrawerHeader>
+                              <DrawerTitle>Email Categories</DrawerTitle>
+                            </DrawerHeader>
+                            <EmailCategories
+                              onCategoryChange={() => {}}
+                              stats={{
+                                inbox: {
+                                  totalMessages: stats?.inbox?.totalMessages || 0,
+                                  unreadMessages: stats?.inbox?.unreadMessages || 0,
+                                },
+                                sent: {
+                                  totalMessages:
+                                    stats?.otherLabels?.SENT?.messagesTotal || 0,
+                                },
+                                drafts: {
+                                  totalMessages:
+                                    stats?.otherLabels?.DRAFT?.messagesTotal || 0,
+                                },
+                                spam: {
+                                  totalMessages:
+                                    stats?.otherLabels?.SPAM?.messagesTotal || 0,
+                                },
+                                trash: {
+                                  totalMessages:
+                                    stats?.otherLabels?.TRASH?.messagesTotal || 0,
+                                },
+                              }}
+                            />
+                          </DrawerContent>
+                        </Drawer>
+                      ) : (
+                        <EmailCategories
+                          onCategoryChange={() => {}}
+                          stats={{
+                            inbox: {
+                              totalMessages: stats?.inbox?.totalMessages || 0,
+                              unreadMessages: stats?.inbox?.unreadMessages || 0,
+                            },
+                            sent: {
+                              totalMessages:
+                                stats?.otherLabels?.SENT?.messagesTotal || 0,
+                            },
+                            drafts: {
+                              totalMessages:
+                                stats?.otherLabels?.DRAFT?.messagesTotal || 0,
+                            },
+                            spam: {
+                              totalMessages:
+                                stats?.otherLabels?.SPAM?.messagesTotal || 0,
+                            },
+                            trash: {
+                              totalMessages:
+                                stats?.otherLabels?.TRASH?.messagesTotal || 0,
+                            },
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
                 </TabsContent>
 
                 <TabsContent

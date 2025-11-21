@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useSearchParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +25,15 @@ interface EmailCategoriesProps {
 }
 
 export default function EmailCategories({ onCategoryChange, stats }: EmailCategoriesProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  useEffect(() => {
+    const category = searchParams.get("category");
+    setSelectedCategory(category || null);
+    onCategoryChange(category || null);
+  }, [searchParams, onCategoryChange]);
 
   const categories = [
     {
@@ -72,9 +81,15 @@ export default function EmailCategories({ onCategoryChange, stats }: EmailCatego
   ]
 
   const handleCategorySelect = (categoryId: string) => {
-    const newSelectedCategory = selectedCategory === categoryId ? null : categoryId
-    setSelectedCategory(newSelectedCategory)
-    onCategoryChange(newSelectedCategory)
+    const newSelectedCategory = selectedCategory === categoryId ? null : categoryId;
+    setSelectedCategory(newSelectedCategory);
+    const params = new URLSearchParams(searchParams.toString());
+    if (newSelectedCategory) {
+      params.set("category", newSelectedCategory);
+    } else {
+      params.delete("category");
+    }
+    router.push(`/dashboard?${params.toString()}`);
   }
 
   return (

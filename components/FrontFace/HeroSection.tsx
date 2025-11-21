@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { HoverBorderGradient } from "@/components/ui/hover-border-gradient";
+import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/counting-animation";
 import SpotlightButton from "@/components/SpotLight";
+import { Icons } from "@/components/icons";
 
 export default function HeroSection() {
   const [isVisible, setIsVisible] = useState(false);
@@ -21,8 +23,8 @@ export default function HeroSection() {
       const spacing = width < 768 ? 30 : 40;
 
       setGridDimensions({
-        horizontal: Math.ceil(height / spacing),
-        vertical: Math.ceil(width / spacing),
+        horizontal: Math.min(Math.ceil(height / spacing), 30),
+        vertical: Math.min(Math.ceil(width / spacing), 50),
       });
     };
 
@@ -92,12 +94,12 @@ export default function HeroSection() {
               </HoverBorderGradient>
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-bold mb-6 sm:mb-8 leading-tight sm:leading-none">
-              <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent block sm:inline">
+            <h1 className="font-sans text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-6 sm:mb-8 leading-tight sm:leading-none">
+              <span className="bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent block sm:inline">
                 FROM INBOX CHAOS
               </span>
               <br className="hidden sm:block" />
-              <span className="text-white block sm:inline">TO CLARITY</span>
+              <span className="bg-gradient-to-r from-blue-300 via-blue-400 to-blue-500 bg-clip-text text-transparent block sm:inline">TO CLARITY</span>
             </h1>
 
             <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-gray-200 mb-8 sm:mb-12 max-w-4xl mx-auto leading-relaxed font-light px-2 sm:px-0">
@@ -113,7 +115,7 @@ export default function HeroSection() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center mb-12 sm:mb-16 px-4 sm:px-0">
-              <SpotlightButton text="Tame Your Inbox Beast" />
+                <SpotlightButton text="Tame Your Inbox Beast" />
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 max-w-4xl mx-auto px-2 sm:px-0">

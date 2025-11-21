@@ -24,6 +24,10 @@ import {
   processEmailHtml,
 } from "@/lib/EmailUtilities/EmailUtils";
 import EmailViewer from "@/components/DashboardComponents/EmailViewer";
+import EmptyState from "@/components/DashboardComponents/EmptyState";
+import BreadcrumbNav from "@/components/DashboardComponents/BreadcrumbNav";
+import EmailActionSheet from "@/components/DashboardComponents/EmailActionSheet";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import {
   Mail,
@@ -69,6 +73,10 @@ export default function EmailDashboard({
   const emailBodyRef = useRef<HTMLDivElement>(null);
   const [isEmailBodyVisible, setIsEmailBodyVisible] = useState(false);
   const [autoMarkTimerActive, setAutoMarkTimerActive] = useState(false);
+
+  const isMobile = useIsMobile();
+  const [actionSheetOpen, setActionSheetOpen] = useState(false);
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
 
   const { data: selectedMessageData, isLoading: messageLoading } =
     useFullMessage(selectedMessageId || "", !!selectedMessageId);
@@ -287,6 +295,7 @@ export default function EmailDashboard({
 
   return (
     <div className="space-y-6">
+      <BreadcrumbNav currentCategory={activeTab} />
       {/* Email Management Section */}
       <Card className="shadow-xl bg-gradient-to-br from-card to-card/80">
         <CardHeader className="pb-4 border-b">
@@ -343,22 +352,30 @@ export default function EmailDashboard({
         <CardContent className="p-0">
           <div className="p-6">
             {threadsLoading && (
-              <div className="space-y-6">
-                {[...Array(5)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="p-6 rounded-2xl bg-muted animate-pulse shadow-lg"
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="h-5 bg-muted-foreground/20 rounded-full w-40"></div>
-                        <div className="h-4 bg-muted-foreground/20 rounded-full w-20"></div>
-                      </div>
-                      <div className="h-6 bg-muted-foreground/20 rounded-full w-3/4"></div>
-                      <div className="h-4 bg-muted-foreground/20 rounded-full w-full"></div>
-                    </div>
+              <div className="relative space-y-6">
+                <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-10 rounded-2xl">
+                  <div className="text-center space-y-4">
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p className="text-sm text-muted-foreground">Loading emails...</p>
                   </div>
-                ))}
+                </div>
+                <div className="space-y-6 opacity-50 pointer-events-none">
+                  {[...Array(5)].map((_, i) => (
+                    <div
+                      key={i}
+                      className="p-6 rounded-2xl bg-muted animate-pulse shadow-lg"
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="h-5 bg-muted-foreground/20 rounded-full w-40"></div>
+                          <div className="h-4 bg-muted-foreground/20 rounded-full w-20"></div>
+                        </div>
+                        <div className="h-6 bg-muted-foreground/20 rounded-full w-3/4"></div>
+                        <div className="h-4 bg-muted-foreground/20 rounded-full w-full"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -374,15 +391,21 @@ export default function EmailDashboard({
                 return (
                   <div
                     key={thread.threadId}
-                    className={`group relative p-6 rounded-2xl border transition-all duration-300 hover:shadow-xl cursor-pointer bg-gradient-to-r from-card to-card/80 ${
+                    className={`group relative p-6 rounded-2xl border transition-all duration-300 hover:shadow-xl cursor-pointer bg-gradient-to-r from-card to-card/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:scale-95 touch-manipulation ${
                       isActive
                         ? "bg-accent border-primary/30 shadow-xl scale-[1.02]"
                         : "border-border hover:bg-accent/30 hover:scale-[1.01]"
                     }`}
-                    onClick={() => {
+                    onClick={(e) => {
                       const latestMessage = thread.messages[0];
                       handleGetFullMessage(latestMessage.id);
                       setIsEmailDialogOpen(true);
+                    }}
+                    onTouchStart={() => {
+                      if (isMobile) {
+                        setSelectedThreadId(thread.threadId);
+                        setActionSheetOpen(true);
+                      }
                     }}
                   >
                     <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-2 bg-background/90 backdrop-blur-sm p-2 rounded-xl border shadow-lg">
@@ -578,25 +601,37 @@ export default function EmailDashboard({
               })}
 
               {filteredThreads.length === 0 && !threadsLoading && (
-                <div className="text-center py-24 space-y-6">
-                  <div className="w-32 h-32 mx-auto bg-accent rounded-full flex items-center justify-center">
-                    <Inbox className="w-16 h-16 text-muted-foreground" />
-                  </div>
-                  <div className="space-y-3">
-                    <h3 className="text-2xl font-bold text-foreground">
-                      No conversations found
-                    </h3>
-                    <p className="text-lg text-muted-foreground max-w-md mx-auto leading-relaxed">
-                      {search
-                        ? "Try a different search term"
-                        : `${title ? `Your ${title.toLowerCase()} appears to be empty or` : "No emails found,"} try refreshing`}
-                    </p>
-                  </div>
-                </div>
+                <EmptyState
+                  variant="empty"
+                  title={`No ${title || "conversations"} found`}
+                  description={
+                    search
+                      ? "Try adjusting your search terms to find relevant emails."
+                      : `Your ${title?.toLowerCase() || "inbox"} is empty. Refresh to check for new messages.`
+                  }
+                  onAction={refetchThreads}
+                  actionText="Refresh"
+                  category={activeTab}
+                />
               )}
             </div>
           </div>
         </CardContent>
+
+        {/* Email Action Sheet for Mobile */}
+        <EmailActionSheet
+          open={actionSheetOpen}
+          onOpenChange={setActionSheetOpen}
+          threadId={selectedThreadId || ""}
+          activeTab={activeTab}
+          onMarkAsRead={() => selectedThreadId && handleMarkAsRead(selectedThreadId)}
+          onMarkAsUnread={() => selectedThreadId && handleMarkAsUnread(selectedThreadId)}
+          onTrash={() => selectedThreadId && handleTrashOperation(selectedThreadId, "move_to_trash")}
+          onSpam={() => selectedThreadId && handleSpamOperation(selectedThreadId, "mark_as_spam")}
+          onRestore={() => selectedThreadId && handleTrashOperation(selectedThreadId, "restore_from_trash")}
+          onDelete={() => selectedThreadId && handleTrashOperation(selectedThreadId, "permanent_delete")}
+          hasUnread={selectedThreadId ? filteredThreads.find((t:any) => t.threadId === selectedThreadId)?.hasUnread || false : false}
+        />
       </Card>
 
       {/* Email Dialog - Modern Fullscreen Design */}

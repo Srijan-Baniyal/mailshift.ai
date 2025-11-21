@@ -1,26 +1,22 @@
 "use client";
 
 import { Sun, Moon, Compass as Compose } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 
 interface NavbarProps {
-  selectedCategory?: {
-    id: string;
-    name: string;
-    count: number;
-  } | null;
   totalMails: number;
   mail:string;
   onComposeClick?: () => void;
 }
 
 export default function DashboardNavbar({
-  selectedCategory,
   totalMails,
   mail,
   onComposeClick,
 }: NavbarProps) {
+  const searchParams = useSearchParams();
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -81,9 +77,7 @@ export default function DashboardNavbar({
               Dashboard - {mail}
             </span>
             <span className="text-sm text-muted-foreground">
-              {selectedCategory
-                ? `${selectedCategory.count} total emails`
-                : `${totalMails} total emails`}
+              {`${totalMails} total emails`}
             </span>
           </div>
           
