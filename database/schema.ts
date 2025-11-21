@@ -145,6 +145,12 @@ export const emailMessages = pgTable("email_messages", {
   messageSize: integer("message_size"), // Size in bytes
   processingStatus: text("processing_status").default("pending"), // pending, processed, failed
   
+  // Vector embeddings for semantic search (Phase 4: Graph RAG)
+  // Note: Drizzle doesn't support vector type directly, but column exists in DB
+  // embedding: 'vector(1536)' - stored as custom type
+  embeddingModel: varchar("embedding_model", { length: 100 }),
+  embeddingGeneratedAt: timestamp("embedding_generated_at"),
+  
   // Timestamps
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
