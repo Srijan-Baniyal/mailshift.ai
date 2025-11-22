@@ -1,12 +1,84 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { gmailApi } from "@/lib/EmailUtilities/server-api-client";
+import { db } from "@/database/client";
+import { gmailStats } from "@/database/schema";
+import { eq } from "drizzle-orm";
+import { storeGmailStats } from "@/actions/store/StoreStats";
+import { EmailCache } from "@/lib/cache/redis-cache";
 
 export async function GET() {
   try {
     const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    }
+
+    // Try Redis cache first for instant response (1-3 minutes cache)
+    try {
+      const cachedStats = await EmailCache.getStats(userId);
+      if (cachedStats) {
+        return NextResponse.json({
+          ...cachedStats,
+          source: 'redis-cache',
+          cached: true
+        });
+      }
+    } catch (error) {
+      console.error("Redis cache read error for stats:", error);
+      // Continue to database layer
+    }
+
+    // Check if stats exist in database for this user
+    let existingStats: any[] = [];
+    try {
+      existingStats = await db
+        .select()
+        .from(gmailStats)
+        .where(eq(gmailStats.clerkUserId, userId))
+        .limit(1);
+    } catch (dbError) {
+      console.error("Database connection error, falling back to Gmail API:", dbError);
+      // Continue to fetch fresh data from Gmail API
+    }
+
+    // If stats exist and are less than 5 minutes old, return them
+    if (existingStats.length > 0) {
+      const stats = existingStats[0];
+      const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+      
+      if (stats.lastFetchedAt > fiveMinutesAgo) {
+        // Return cached stats from database
+        const response = {
+          inbox: {
+            totalMessages: stats.inboxTotalMessages,
+            totalThreads: stats.inboxTotalThreads,
+            unreadMessages: stats.inboxUnreadMessages,
+            unreadThreads: stats.inboxUnreadThreads,
+            readMessages: stats.inboxReadMessages,
+            readThreads: stats.inboxReadThreads,
+            unreadPercentage: stats.inboxUnreadPercentage,
+            readPercentage: stats.inboxReadPercentage,
+            labelInfo: stats.inboxLabelInfo,
+          },
+          otherLabels: stats.otherLabels,
+          profile: {
+            emailAddress: stats.profileEmailAddress,
+            messagesTotal: stats.profileMessagesTotal,
+            threadsTotal: stats.profileThreadsTotal,
+            historyId: stats.profileHistoryId,
+          },
+          timestamp: stats.lastFetchedAt.toISOString(),
+          source: 'database',
+        };
+        
+        // Cache in Redis for fast subsequent access
+        EmailCache.cacheStats(userId, response).catch(err => 
+          console.error('Failed to cache stats in Redis:', err)
+        );
+        
+        return NextResponse.json(response);
+      }
     }
 
     const labelsData = await gmailApi.getLabels();
@@ -161,7 +233,46 @@ export async function GET() {
         historyId: profileData.historyId,
       },
       timestamp: new Date().toISOString(),
+      source: 'gmail-api',
     };
+
+    // Cache in Redis for fast subsequent access
+    EmailCache.cacheStats(userId, response).catch(err => 
+      console.error('Failed to cache stats in Redis:', err)
+    );
+
+    // Store stats in database via shared server action
+    try {
+      const storeResult = await storeGmailStats({
+        inboxTotalMessages: inboxStats.messagesTotal,
+        inboxTotalThreads: inboxStats.threadsTotal,
+        inboxUnreadMessages: inboxStats.messagesUnread,
+        inboxUnreadThreads: inboxStats.threadsUnread,
+        inboxReadMessages: readMessages,
+        inboxReadThreads: readThreads,
+        inboxUnreadPercentage: parseFloat(unreadPercentage),
+        inboxReadPercentage: parseFloat(readPercentage),
+        inboxLabelInfo: {
+          id: "INBOX",
+          name: "INBOX",
+          type: "system",
+          listVisibility: labelStats["INBOX"]?.listVisibility || "N/A",
+          messageVisibility: labelStats["INBOX"]?.messageVisibility || "N/A",
+        },
+        otherLabels: additionalLabels,
+        profileEmailAddress: profileData.emailAddress,
+        profileMessagesTotal: profileData.messagesTotal,
+        profileThreadsTotal: profileData.threadsTotal,
+        profileHistoryId: profileData.historyId,
+      });
+      
+      if (storeResult.success) {
+        console.log(`📊 Stats ${storeResult.changed ? 'updated' : 'unchanged'}: ${storeResult.message}`);
+      }
+    } catch (dbError) {
+      console.error("Error storing stats in database:", dbError);
+      // Don't fail the request if database storage fails
+    }
 
     return NextResponse.json(response);
   } catch (error) {

@@ -31,13 +31,10 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 
-export default function Dashboard({
-  activeTab = "inbox",
-}: {
-  activeTab?: string;
-}) {
+export default function Dashboard() {
   const { isSignedIn, isLoaded } = useAuth();
   const { user } = useUser();
+  const [activeTab, setActiveTab] = useState("inbox");
   const [submittedSearch] = useState("in:inbox");
   const [isFullscreenComposerOpen, setIsFullscreenComposerOpen] =
     useState(false);

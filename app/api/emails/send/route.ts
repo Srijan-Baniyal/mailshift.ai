@@ -1,11 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import { getOAuthToken } from '@/lib/auth';
 import { GmailManager } from '@/lib/EmailUtilities/gmail-manager';
 import { outgoingEmailSchema } from '@/lib/EmailUtilities/email-schemas';
 import { z } from 'zod';
+import { applyRateLimit, rateLimiters, getRateLimitIdentifier } from '@/lib/security/rate-limit';
 
 export async function POST(request: NextRequest) {
   try {
+    // Get user ID for rate limiting
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+    
+    // Apply rate limiting to prevent email spam
+    const identifier = getRateLimitIdentifier(request, userId);
+    const rateLimitResult = await applyRateLimit(rateLimiters.emailSend, identifier);
+    
+    if (!rateLimitResult.success) {
+      return NextResponse.json(
+        { 
+          success: false,
+          error: "Rate limit exceeded",
+          message: "Too many emails sent. Please try again later.",
+          retryAfter: Math.ceil((rateLimitResult.reset - Date.now()) / 1000)
+        },
+        { 
+          status: 429,
+          headers: {
+            'X-RateLimit-Limit': rateLimitResult.limit.toString(),
+            'X-RateLimit-Remaining': rateLimitResult.remaining.toString(),
+            'X-RateLimit-Reset': new Date(rateLimitResult.reset).toISOString(),
+          }
+        }
+      );
+    }
+    
     const body = await request.json();
     
     // Validate request body

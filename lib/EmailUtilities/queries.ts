@@ -102,6 +102,11 @@ const fetchFullMessage = async (messageId: string): Promise<FullMessage> => {
 
 const fetchGmailStats = async (): Promise<GmailStats> => {
   try {
+    // Always hit the main stats endpoint which handles the lifecycle:
+    // 1. Checks Redis cache first
+    // 2. Falls back to database if Redis is empty
+    // 3. Fetches from Gmail API if database is stale/empty
+    // 4. Stores fresh data in both Redis and database
     const response = await apiClient.get('/mails/stats');
     
     if (response.data.error) {
@@ -142,11 +147,12 @@ export const useGmailStats = (enabled = true) => {
     queryKey: ['gmail-stats'],
     queryFn: fetchGmailStats,
     enabled,
-    refetchInterval: enabled ? 10000 : false, // Refetch every 10 seconds
+    refetchInterval: enabled ? 60000 : false, // Refetch every 60 seconds (1 minute)
     refetchIntervalInBackground: true,
-    staleTime: 5000, // Consider data stale after 5 seconds
-    retry: 3,
-    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+    staleTime: 30000, // Consider data stale after 30 seconds
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+    retry: 2,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 10000),
   });
 };
 

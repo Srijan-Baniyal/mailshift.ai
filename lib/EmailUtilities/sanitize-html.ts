@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { InlineImage } from './EmailUtilities/email-schemas';
+import { InlineImage } from './email-schemas';
 
 /**
  * Sanitizes TipTap HTML content and extracts inline images for MIME processing

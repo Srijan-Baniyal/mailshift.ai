@@ -7,7 +7,6 @@ import { useState, cloneElement, isValidElement } from "react";
 export default function DashboardLayout({
   children,
 }: {
-  activeThemeValue: string;
   children: React.ReactNode;
 }) {
   const { isSignedIn, isLoaded } = useAuth();

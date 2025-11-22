@@ -5,7 +5,8 @@ import {
   OutgoingEmail, 
   CreateDraftData, 
   EmailSendResult,
-} from './EmailUtilities/email-schemas';
+  Sender,
+} from './email-schemas';
 import { sanitizeTipTapHtml, parseEmailRecipients } from './sanitize-html';
 
 export class GmailManager {
@@ -259,7 +260,7 @@ export class GmailManager {
     
     // TO recipients
     const toRecipients = data.to
-      .filter((recipient) => {
+      .filter((recipient: Sender) => {
         if (!recipient || !recipient.email) return false;
         const email = recipient.email.toLowerCase();
         if (!uniqueRecipients.has(email)) {
@@ -268,7 +269,7 @@ export class GmailManager {
         }
         return false;
       })
-      .map((recipient) => {
+      .map((recipient: Sender) => {
         const emailMatch = recipient.email.match(/<([^>]+)>/);
         const email = emailMatch ? emailMatch[1] : recipient.email;
         return {
@@ -286,7 +287,7 @@ export class GmailManager {
     // CC recipients (if any)
     if (Array.isArray(data.cc) && data.cc.length > 0) {
       const ccRecipients = data.cc
-        .filter((recipient) => {
+        .filter((recipient: Sender) => {
           const email = recipient.email.toLowerCase();
           if (!uniqueRecipients.has(email) && email !== senderEmail) {
             uniqueRecipients.add(email);
@@ -294,7 +295,7 @@ export class GmailManager {
           }
           return false;
         })
-        .map((recipient) => ({
+        .map((recipient: Sender) => ({
           name: recipient.name || '',
           addr: recipient.email,
         }));
@@ -307,7 +308,7 @@ export class GmailManager {
     // BCC recipients (if any)
     if (Array.isArray(data.bcc) && data.bcc.length > 0) {
       const bccRecipients = data.bcc
-        .filter((recipient) => {
+        .filter((recipient: Sender) => {
           const email = recipient.email.toLowerCase();
           if (!uniqueRecipients.has(email) && email !== senderEmail) {
             uniqueRecipients.add(email);
@@ -315,7 +316,7 @@ export class GmailManager {
           }
           return false;
         })
-        .map((recipient) => ({
+        .map((recipient: Sender) => ({
           name: recipient.name || '',
           addr: recipient.email,
         }));
@@ -366,18 +367,17 @@ export class GmailManager {
     if (data.headers) {
       Object.entries(data.headers).forEach(([key, value]) => {
         if (value) {
-          if (key.toLowerCase() === 'references' && value) {
+          if (key.toLowerCase() === 'references' && typeof value === 'string') {
             // Special handling for References header (email threading)
             const refs = value
               .split(' ')
-              .filter(Boolean)
-              .map((ref) => {
+                         .map((ref: string) => {
                 if (!ref.startsWith('<')) ref = `<${ref}`;
                 if (!ref.endsWith('>')) ref = `${ref}>`;
                 return ref;
               });
             msg.setHeader(key, refs.join(' '));
-          } else {
+          } else if (typeof value === 'string') {
             msg.setHeader(key, value);
           }
         }
