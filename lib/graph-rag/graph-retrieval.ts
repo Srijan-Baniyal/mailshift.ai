@@ -16,6 +16,11 @@ export interface GraphEntity {
   confidence: number;
   mentionCount: number;
   metadata: Record<string, any>;
+  accountId: number;
+  // Person-specific properties
+  email?: string;
+  // Organization-specific properties
+  domain?: string;
 }
 
 export interface GraphRelationship {
@@ -23,6 +28,9 @@ export interface GraphRelationship {
   strength: number;
   sourceId: string;
   targetId: string;
+  // Additional properties for compatibility
+  fromEntity?: string;
+  toEntity?: string;
 }
 
 export interface GraphRetrievalResult {
@@ -82,6 +90,7 @@ export async function findMatchingEntities(
       confidence: r.e.properties.confidence,
       mentionCount: r.e.properties.mentionCount || 0,
       metadata: JSON.parse(r.e.properties.metadata || '{}'),
+      accountId: r.e.properties.accountId,
     }));
   } catch (error) {
     console.error('Error finding matching entities:', error);
@@ -133,6 +142,7 @@ export async function expandEntities(
             confidence: entityNode.properties.confidence,
             mentionCount: entityNode.properties.mentionCount || 0,
             metadata: JSON.parse(entityNode.properties.metadata || '{}'),
+            accountId: entityNode.properties.accountId,
           });
         }
       });

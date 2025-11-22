@@ -22,6 +22,10 @@ export interface GraphEntity {
   createdAt: Date;
   updatedAt: Date;
   mentionCount?: number;
+  // Person-specific properties
+  email?: string;
+  // Organization-specific properties
+  domain?: string;
 }
 
 export interface GraphRelationship {
@@ -32,6 +36,10 @@ export interface GraphRelationship {
   createdAt: Date;
   lastSeenAt: Date;
   interactionCount?: number;
+  // Additional properties for compatibility
+  fromEntity?: string;
+  toEntity?: string;
+  relationshipType?: string;
 }
 
 /**

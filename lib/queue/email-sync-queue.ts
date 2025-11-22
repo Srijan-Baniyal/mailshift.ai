@@ -251,7 +251,6 @@ entityExtractionQueue.process("extract", 3, async (job) => {
         await db
           .update(emailMessages)
           .set({
-            embedding: `[${embeddingResult.embedding.join(",")}]`,
             embeddingModel: embeddingResult.model,
             embeddingGeneratedAt: new Date(),
           })

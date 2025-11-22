@@ -65,7 +65,6 @@ export async function executeGraphRAG(
     // Step 2: Retrieve detailed graph context
     const graphContext = await retrieveGraphContext(question, accountId, {
       maxEmails: maxResults,
-      depth: contextDepth,
     });
 
     console.log(`[Graph RAG] Retrieved ${graphContext.entities.length} entities from graph`);
@@ -94,8 +93,8 @@ export async function executeGraphRAG(
         relevance: hybridResults.find(r => r.messageId === email.id)?.score || 0.5,
       })),
       relationships: graphContext.relationships.map(rel => ({
-        from: rel.fromEntity,
-        to: rel.toEntity,
+        from: rel.fromEntity || rel.sourceId,
+        to: rel.toEntity || rel.targetId,
         type: rel.type,
         strength: rel.strength,
       })),
@@ -174,7 +173,6 @@ export async function executeGraphRAGStream(
 
   const graphContext = await retrieveGraphContext(question, accountId, {
     maxEmails: maxResults,
-    depth: contextDepth,
   });
 
   const emailIds = hybridResults.map(r => r.messageId);
@@ -199,8 +197,8 @@ export async function executeGraphRAGStream(
       relevance: hybridResults.find(r => r.messageId === email.id)?.score || 0.5,
     })),
     relationships: graphContext.relationships.map(rel => ({
-      from: rel.fromEntity,
-      to: rel.toEntity,
+      from: rel.fromEntity || rel.sourceId,
+      to: rel.toEntity || rel.targetId,
       type: rel.type,
       strength: rel.strength,
     })),
@@ -220,7 +218,6 @@ export async function executeGraphRAGStream(
     system: systemPrompt,
     prompt: userPrompt,
     temperature: 0.7,
-    maxTokens: 1000,
   });
 
   const sources = formatSources(ragContext.entities, ragContext.emails);
@@ -287,7 +284,6 @@ async function generateAnswer(
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.7,
-      maxTokens: 1000,
     });
 
     // Collect full text from stream

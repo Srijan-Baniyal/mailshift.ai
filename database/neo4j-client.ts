@@ -72,6 +72,42 @@ export function getNeo4jSession(database?: string): Session {
 }
 
 /**
+ * Convert Neo4j values to JavaScript primitives
+ * Handles Neo4j Integer objects and BigInt values
+ */
+function convertNeo4jValue(value: any): any {
+  if (value === null || value === undefined) {
+    return value;
+  }
+  
+  // Handle Neo4j Integer objects
+  if (neo4j.isInt(value)) {
+    return value.toNumber();
+  }
+  
+  // Handle BigInt
+  if (typeof value === 'bigint') {
+    return Number(value);
+  }
+  
+  // Handle arrays
+  if (Array.isArray(value)) {
+    return value.map(convertNeo4jValue);
+  }
+  
+  // Handle objects (but not Date objects or other special types)
+  if (typeof value === 'object' && value.constructor === Object) {
+    const converted: Record<string, any> = {};
+    for (const [key, val] of Object.entries(value)) {
+      converted[key] = convertNeo4jValue(val);
+    }
+    return converted;
+  }
+  
+  return value;
+}
+
+/**
  * Execute a read query
  */
 export async function executeReadQuery<T = any>(
@@ -83,7 +119,7 @@ export async function executeReadQuery<T = any>(
     const result = await session.executeRead(tx =>
       tx.run(cypher, params)
     );
-    return result.records.map(record => record.toObject() as T);
+    return result.records.map(record => convertNeo4jValue(record.toObject()) as T);
   } finally {
     await session.close();
   }
@@ -101,7 +137,7 @@ export async function executeWriteQuery<T = any>(
     const result = await session.executeWrite(tx =>
       tx.run(cypher, params)
     );
-    return result.records.map(record => record.toObject() as T);
+    return result.records.map(record => convertNeo4jValue(record.toObject()) as T);
   } finally {
     await session.close();
   }
@@ -112,11 +148,11 @@ export async function executeWriteQuery<T = any>(
  */
 export async function executeBatchWrite(
   queries: Array<{ cypher: string; params?: Record<string, any> }>
-): Promise<Result[]> {
+): Promise<any[]> {
   const session = getNeo4jSession();
   try {
     return await session.executeWrite(async tx => {
-      const results: Result[] = [];
+      const results: any[] = [];
       for (const query of queries) {
         const result = await tx.run(query.cypher, query.params);
         results.push(result);

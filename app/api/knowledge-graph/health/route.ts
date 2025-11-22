@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { getDriver, initializeNeo4jSchema } from "@/database/neo4j-client";
+import { getNeo4jDriver, initializeNeo4jSchema } from "@/database/neo4j-client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    const driver = getDriver();
+    const driver = getNeo4jDriver();
     
     // Test connection with a simple query
     const session = driver.session();
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
         success: true,
         data: {
           connected: isConnected,
-          neo4jVersion: result.summary.server?.version || "unknown"
+          neo4jVersion: result.summary.server?.protocolVersion || "unknown"
         }
       });
     } finally {

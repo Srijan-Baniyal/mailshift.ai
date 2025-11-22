@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { getEntitiesForAccount, searchEntities } from "@/lib/knowledge-graph/neo4j-graph-service";
-import { db } from "@/database";
+import { db } from "@/database/client";
 import { emailAccounts } from "@/database/schema";
 import { eq } from "drizzle-orm";
 
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     
     if (searchQuery) {
       // Search entities by name
-      entities = await searchEntities(accountId, entityType, searchQuery, limit);
+      entities = await searchEntities(accountId, searchQuery, entityType, limit);
     } else {
       // List all entities of a type
       entities = await getEntitiesForAccount(accountId, entityType, limit);

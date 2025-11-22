@@ -7,17 +7,15 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
 // Handle SSL configuration for database connection
 // Supabase pooler (port 6543) does not support SSL
-const sslConfig = process.env.DATABASE_URL?.includes('localhost') || 
-                   process.env.DATABASE_URL?.includes(':6543')
-  ? false 
-  : { 
-      rejectUnauthorized: false,
-      checkServerIdentity: () => undefined,
-    };
+const isPoolerConnection = process.env.DATABASE_URL?.includes(':6543');
+const isLocalhost = process.env.DATABASE_URL?.includes('localhost');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: sslConfig,
+  ssl: (isLocalhost || isPoolerConnection) ? false : {
+    rejectUnauthorized: false,
+    checkServerIdentity: () => undefined,
+  },
 });
 
 export const db = drizzle(pool, { schema });

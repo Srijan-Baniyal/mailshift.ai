@@ -6,16 +6,30 @@
  * Run with: npx ts-node scripts/start-worker.ts
  */
 
-import '@/lib/queue/email-sync-queue';
+// CRITICAL: Load environment variables FIRST before any other imports
+import dotenv from 'dotenv';
+dotenv.config();
 
-console.log('🚀 Worker started - processing jobs from Bull MQ queues');
-console.log('📧 Email sync queue: active');
-console.log('🧠 Entity extraction queue: active');
-console.log('🔄 Watch renewal queue: active');
-console.log('\n✨ Feature flags:');
-console.log(`   ENABLE_ENTITY_EXTRACTION: ${process.env.ENABLE_ENTITY_EXTRACTION}`);
-console.log(`   ENABLE_EMBEDDINGS: ${process.env.ENABLE_EMBEDDINGS}`);
-console.log('\n👀 Watching for jobs... (Press Ctrl+C to stop)\n');
+// Main function to ensure proper async initialization
+async function startWorker() {
+  // Now import the queue - this will import database client with env vars loaded
+  await import('@/lib/queue/email-sync-queue');
+
+  console.log('🚀 Worker started - processing jobs from Bull MQ queues');
+  console.log('📧 Email sync queue: active');
+  console.log('🧠 Entity extraction queue: active');
+  console.log('🔄 Watch renewal queue: active');
+  console.log('\n✨ Feature flags:');
+  console.log(`   ENABLE_ENTITY_EXTRACTION: ${process.env.ENABLE_ENTITY_EXTRACTION}`);
+  console.log(`   ENABLE_EMBEDDINGS: ${process.env.ENABLE_EMBEDDINGS}`);
+  console.log('\n👀 Watching for jobs... (Press Ctrl+C to stop)\n');
+}
+
+// Start the worker
+startWorker().catch((error) => {
+  console.error('Failed to start worker:', error);
+  process.exit(1);
+});
 
 // Keep the process alive
 process.on('SIGINT', async () => {

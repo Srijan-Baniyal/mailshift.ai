@@ -12,7 +12,7 @@ import { executeReadQuery } from '@/database/neo4j-client';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Authenticate user
@@ -58,7 +58,9 @@ export async function GET(
     }
 
     const account = accounts[0];
-    const entityId = params.id;
+    
+    // Await params (Next.js 15+ change)
+    const { id: entityId } = await params;
 
     // Fetch entity details from Neo4j
     const entityQuery = `
@@ -150,8 +152,8 @@ export async function GET(
         ...entity,
         relatedEntities: relatedEntities.map(rel => ({
           entity: rel.entity,
-          relationshipType: rel.relationshipType,
-          strength: rel.strength,
+          relationshipType: rel.relationship.type,
+          strength: rel.relationship.strength,
         })),
         recentMentions: mentions,
         communicationPatterns,

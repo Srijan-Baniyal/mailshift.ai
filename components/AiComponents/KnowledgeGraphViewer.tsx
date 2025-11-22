@@ -8,15 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ZoomIn, ZoomOut, Maximize2, RefreshCw, Search } from 'lucide-react';
 import { GraphNetworkData, GraphNode, GraphEdge, EntityType } from '@/types/graph-rag';
+import LoadingState from '@/components/ui/LoadingState';
 
 // Dynamically import ForceGraph3D to avoid SSR issues
 const ForceGraph3D = dynamic(() => import('react-force-graph-3d'), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full flex items-center justify-center">
-      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-    </div>
-  ),
+  loading: () => <LoadingState variant="spinner" text="Loading graph visualization..." />,
 });
 
 interface KnowledgeGraphViewerProps {
@@ -152,21 +149,21 @@ export default function KnowledgeGraphViewer({ onNodeClick, centerEntityId }: Kn
     : graphData;
 
   return (
-    <Card className="h-full flex flex-col">
-      <CardHeader className="flex-none pb-4">
+    <Card className="h-full flex flex-col shadow-elevated glass-card">
+      <CardHeader className="flex-none pb-4 border-b border-border/50">
         <div className="flex items-center justify-between">
-          <CardTitle>Knowledge Graph</CardTitle>
+          <CardTitle className="text-gradient">Knowledge Graph</CardTitle>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={handleZoomIn}>
+            <Button variant="ghost" size="icon" onClick={handleZoomIn} className="hover-lift">
               <ZoomIn className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={handleZoomOut}>
+            <Button variant="ghost" size="icon" onClick={handleZoomOut} className="hover-lift">
               <ZoomOut className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={handleZoomFit}>
+            <Button variant="ghost" size="icon" onClick={handleZoomFit} className="hover-lift">
               <Maximize2 className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={fetchNetworkData}>
+            <Button variant="ghost" size="icon" onClick={fetchNetworkData} className="hover-lift">
               <RefreshCw className="w-4 h-4" />
             </Button>
           </div>
@@ -207,11 +204,8 @@ export default function KnowledgeGraphViewer({ onNodeClick, centerEntityId }: Kn
 
       <CardContent className="flex-1 overflow-hidden p-0 relative">
         {loading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-muted-foreground">Loading network...</p>
-            </div>
+          <div className="absolute inset-0 flex items-center justify-center glass z-10">
+            <LoadingState variant="spinner" text="Loading knowledge graph..." />
           </div>
         )}
 
@@ -254,12 +248,12 @@ export default function KnowledgeGraphViewer({ onNodeClick, centerEntityId }: Kn
 
         {/* Legend */}
         {graphData && !loading && (
-          <div className="absolute bottom-4 right-4 bg-background/95 border rounded-lg p-3 space-y-2">
+          <div className="absolute bottom-4 right-4 glass-card rounded-lg p-3 space-y-2 shadow-elevated">
             <p className="text-xs font-semibold mb-2">Entity Types</p>
             {entityTypes.map(type => (
               <div key={type} className="flex items-center gap-2 text-xs">
                 <div
-                  className="w-3 h-3 rounded-full"
+                  className="w-3 h-3 rounded-full shadow-sm"
                   style={{ backgroundColor: getTypeColor(type) }}
                 />
                 <span className="capitalize">{type}</span>
@@ -270,7 +264,7 @@ export default function KnowledgeGraphViewer({ onNodeClick, centerEntityId }: Kn
 
         {/* Stats */}
         {graphData && !loading && (
-          <div className="absolute top-4 left-4 bg-background/95 border rounded-lg p-3 space-y-1">
+          <div className="absolute top-4 left-4 glass-card rounded-lg p-3 space-y-1 shadow-elevated">
             <p className="text-xs font-semibold">Network Stats</p>
             <p className="text-xs text-muted-foreground">
               Nodes: {filteredData?.nodes.length || 0}

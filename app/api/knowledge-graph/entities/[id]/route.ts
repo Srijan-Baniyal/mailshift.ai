@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { getRelatedEntities } from "@/lib/knowledge-graph/neo4j-graph-service";
-import { db } from "@/database";
+import { db } from "@/database/client";
 import { emailAccounts } from "@/database/schema";
 import { eq } from "drizzle-orm";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -27,7 +27,9 @@ export async function GET(
     }
 
     const accountId = accounts[0].id;
-    const entityId = params.id;
+    
+    // Await params (Next.js 15+ change)
+    const { id: entityId } = await params;
 
     // Get related entities
     const relatedEntities = await getRelatedEntities(entityId, accountId);

@@ -81,9 +81,17 @@ ${text.substring(0, 3000)}
       temperature: 0.3,
     });
 
-    const content = response.text;
+    let content = response.text;
     if (!content) {
       throw new Error('No response from OpenAI');
+    }
+
+    // Strip markdown code fences if present
+    content = content.trim();
+    if (content.startsWith('```')) {
+      const lines = content.split('\n');
+      // Remove first line (```json or ```) and last line (```)
+      content = lines.slice(1, -1).join('\n');
     }
 
     const result = JSON.parse(content) as EntityExtractionResult;

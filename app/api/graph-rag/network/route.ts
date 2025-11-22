@@ -114,6 +114,42 @@ export async function GET(request: NextRequest) {
 }
 
 /**
+ * Convert Neo4j values to JavaScript primitives
+ * Handles Neo4j Integer objects and BigInt values
+ */
+function convertNeo4jValue(value: any): any {
+  if (value === null || value === undefined) {
+    return value;
+  }
+  
+  // Handle Neo4j Integer objects
+  if (neo4j.isInt(value)) {
+    return value.toNumber();
+  }
+  
+  // Handle BigInt
+  if (typeof value === 'bigint') {
+    return Number(value);
+  }
+  
+  // Handle arrays
+  if (Array.isArray(value)) {
+    return value.map(convertNeo4jValue);
+  }
+  
+  // Handle objects
+  if (typeof value === 'object') {
+    const converted: Record<string, any> = {};
+    for (const [key, val] of Object.entries(value)) {
+      converted[key] = convertNeo4jValue(val);
+    }
+    return converted;
+  }
+  
+  return value;
+}
+
+/**
  * Get network centered on a specific entity
  */
 async function getCenteredNetwork(
@@ -180,27 +216,32 @@ async function getCenteredNetwork(
     minStrength,
   });
 
-  // Format nodes and edges
-  const nodes: GraphNode[] = allNodes.map(n => ({
-    id: n.id,
-    label: n.label,
-    type: n.type as EntityType,
-    size: Math.log(n.mentionCount + 1) * 10 + 15, // Size based on mentions
-    color: getEntityColor(n.type),
-    properties: {
-      confidence: n.confidence,
-      mentionCount: n.mentionCount,
-      email: n.email,
-      domain: n.domain,
-    },
-  }));
+  // Format nodes and edges - convert Neo4j values to JS primitives
+  const nodes: GraphNode[] = allNodes.map(n => {
+    const mentionCount = convertNeo4jValue(n.mentionCount);
+    const confidence = convertNeo4jValue(n.confidence);
+    
+    return {
+      id: n.id,
+      label: n.label,
+      type: n.type as EntityType,
+      size: Math.log(mentionCount + 1) * 10 + 15, // Size based on mentions
+      color: getEntityColor(n.type),
+      properties: {
+        confidence,
+        mentionCount,
+        email: n.email,
+        domain: n.domain,
+      },
+    };
+  });
 
   const edges: GraphEdge[] = edgesResults.map((e, idx) => ({
     id: `edge-${idx}`,
     source: e.source,
     target: e.target,
     type: e.type,
-    weight: e.weight,
+    weight: convertNeo4jValue(e.weight),
     label: e.type === 'COMMUNICATES_WITH' ? 'communicates' : 'co-occurs',
   }));
 
@@ -266,28 +307,34 @@ async function getGeneralNetwork(
     minStrength,
   });
 
-  // Format nodes and edges
-  const nodes: GraphNode[] = nodesResults.map(n => ({
-    id: n.id,
-    label: n.label,
-    type: n.type as EntityType,
-    size: Math.log(n.connections + 1) * 10 + 15,
-    color: getEntityColor(n.type),
-    properties: {
-      confidence: n.confidence,
-      mentionCount: n.mentionCount,
-      email: n.email,
-      domain: n.domain,
-      connections: n.connections,
-    },
-  }));
+  // Format nodes and edges - convert Neo4j values to JS primitives
+  const nodes: GraphNode[] = nodesResults.map(n => {
+    const connections = convertNeo4jValue(n.connections);
+    const mentionCount = convertNeo4jValue(n.mentionCount);
+    const confidence = convertNeo4jValue(n.confidence);
+    
+    return {
+      id: n.id,
+      label: n.label,
+      type: n.type as EntityType,
+      size: Math.log(connections + 1) * 10 + 15,
+      color: getEntityColor(n.type),
+      properties: {
+        confidence,
+        mentionCount,
+        email: n.email,
+        domain: n.domain,
+        connections,
+      },
+    };
+  });
 
   const edges: GraphEdge[] = edgesResults.map((e, idx) => ({
     id: `edge-${idx}`,
     source: e.source,
     target: e.target,
     type: e.type,
-    weight: e.weight,
+    weight: convertNeo4jValue(e.weight),
     label: e.type === 'COMMUNICATES_WITH' ? 'communicates' : 'co-occurs',
   }));
 

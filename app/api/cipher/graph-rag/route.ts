@@ -114,7 +114,6 @@ Format your response with:
 3. Any caveats or limitations`,
       prompt: context,
       temperature: 0.3,
-      maxTokens: 1500,
     });
 
     // Prepare sources
