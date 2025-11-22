@@ -6,7 +6,9 @@ import * as schema from "./schema";
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
 // Handle SSL configuration for database connection
-const sslConfig = process.env.DATABASE_URL?.includes('localhost') 
+// Supabase pooler (port 6543) does not support SSL
+const sslConfig = process.env.DATABASE_URL?.includes('localhost') || 
+                   process.env.DATABASE_URL?.includes(':6543')
   ? false 
   : { 
       rejectUnauthorized: false,

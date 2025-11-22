@@ -28,7 +28,7 @@ export async function GET(
     // Apply rate limiting
     const identifier = getRateLimitIdentifier(request, clerkUserId);
     const rateLimitResult = await applyRateLimit(
-      rateLimiters.emailRead,
+      rateLimiters?.emailRead ?? null,
       identifier
     );
 

@@ -10,7 +10,7 @@ import {
   useDraftThreads,
 } from "@/lib/EmailUtilities/queries";
 import { useAuth, useUser } from "@clerk/nextjs";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import EmailComposer from "@/components/DashboardComponents/EmailComposer";
@@ -23,6 +23,7 @@ import EmailCategories from "@/components/DashboardComponents/EmailCategories";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import DashboardHero from "@/components/DashboardComponents/DashboardHero";
+import ExtractionProgress from "@/components/ExtractionProgress";
 import {
   Drawer,
   DrawerContent,
@@ -43,6 +44,27 @@ export default function Dashboard() {
   const selectedCategory = searchParams.get("category") || null;
   const isMobile = useIsMobile();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Auto-trigger entity extraction on dashboard load
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      // Trigger auto-extraction after a short delay
+      const timer = setTimeout(() => {
+        fetch('/api/knowledge-graph/auto-extract', {
+          method: 'POST',
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success && data.queued > 0) {
+              console.log(`✅ Queued ${data.queued} emails for entity extraction`);
+            }
+          })
+          .catch(err => console.error('Failed to trigger auto-extraction:', err));
+      }, 2000); // Wait 2 seconds after dashboard loads
+
+      return () => clearTimeout(timer);
+    }
+  }, [isLoaded, isSignedIn]);
 
   const {
     data: stats,
@@ -242,6 +264,9 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Extraction Progress Notification */}
+      <ExtractionProgress />
+      
       {/* Page Header */}
       <DashboardNavbar
         totalMails={stats?.inbox.totalMessages || 0}

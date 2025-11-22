@@ -1,4 +1,5 @@
-import OpenAI from 'openai';
+import { createOpenAI } from '@ai-sdk/openai';
+import { generateText } from 'ai';
 
 /**
  * Entity Extraction Service
@@ -28,8 +29,8 @@ export interface EntityExtractionResult {
   summary?: string;
 }
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+const openai = createOpenAI({
+  apiKey: process.env.OPENAI_API_KEY as string,
 });
 
 /**
@@ -73,23 +74,14 @@ Email Content:
 ${text.substring(0, 3000)}
 `.trim();
 
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
-        {
-          role: 'system',
-          content: 'You are an expert at extracting structured entities from email content. Always return valid JSON.'
-        },
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
+    const response = await generateText({
+      model: openai('gpt-4o-mini'),
+      system: 'You are an expert at extracting structured entities from email content. Always return valid JSON.',
+      prompt,
       temperature: 0.3,
-      response_format: { type: 'json_object' }
     });
 
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
     if (!content) {
       throw new Error('No response from OpenAI');
     }

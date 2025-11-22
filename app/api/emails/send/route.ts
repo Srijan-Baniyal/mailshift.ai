@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     
     // Apply rate limiting to prevent email spam
     const identifier = getRateLimitIdentifier(request, userId);
-    const rateLimitResult = await applyRateLimit(rateLimiters.emailSend, identifier);
+    const rateLimitResult = await applyRateLimit(rateLimiters?.emailSend ?? null, identifier);
     
     if (!rateLimitResult.success) {
       return NextResponse.json(

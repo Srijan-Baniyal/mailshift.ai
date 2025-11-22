@@ -6,6 +6,7 @@ import { emailAccounts } from '@/database/schema';
 import { eq } from 'drizzle-orm';
 import { executeReadQuery } from '@/database/neo4j-client';
 import { GraphNetworkData, GraphNode, GraphEdge, EntityType } from '@/types/graph-rag';
+import neo4j from 'neo4j-driver';
 
 /**
  * GET /api/graph-rag/network - Get network data for graph visualization
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     // Apply rate limiting
     const identifier = getRateLimitIdentifier(request, clerkUserId);
     const rateLimitResult = await applyRateLimit(
-      rateLimiters.emailRead,
+      rateLimiters?.emailRead ?? null,
       identifier
     );
 
@@ -71,6 +72,9 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 200);
     const types = searchParams.get('types')?.split(',') as EntityType[] | undefined;
 
+    // Ensure limit is an integer for Neo4j
+    const intLimit = Math.floor(limit);
+
     let networkData: GraphNetworkData;
 
     if (entityId) {
@@ -80,7 +84,7 @@ export async function GET(request: NextRequest) {
         entityId,
         depth,
         minStrength,
-        limit,
+        intLimit,
         types
       );
     } else {
@@ -88,7 +92,7 @@ export async function GET(request: NextRequest) {
       networkData = await getGeneralNetwork(
         account.id,
         minStrength,
-        limit,
+        intLimit,
         types
       );
     }
@@ -138,7 +142,7 @@ async function getCenteredNetwork(
   const nodesResults = await executeReadQuery(nodesQuery, {
     entityId,
     accountId,
-    limit,
+    limit: neo4j.int(limit),
   });
 
   // Also include the center node
@@ -238,7 +242,7 @@ async function getGeneralNetwork(
 
   const nodesResults = await executeReadQuery(nodesQuery, {
     accountId,
-    limit,
+    limit: neo4j.int(limit),
   });
 
   const nodeIds = nodesResults.map(n => n.id);

@@ -2,21 +2,33 @@ import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { NextRequest, NextResponse } from 'next/server';
 
-// Initialize Redis client
-// If UPSTASH_REDIS_REST_URL is not set, fall back to local Redis
-const redis = process.env.UPSTASH_REDIS_REST_URL
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
-    })
-  : Redis.fromEnv();
+// Check if Redis is configured
+const isRedisConfigured = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+
+// Initialize Redis client only if configured
+let redis: Redis | undefined;
+if (isRedisConfigured) {
+  try {
+    redis = new Redis({
+      url: process.env.UPSTASH_REDIS_REST_URL!,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+    });
+    console.log('✅ Redis rate limiter initialized');
+  } catch (error) {
+    console.error('Failed to initialize Redis for rate limiting:', error);
+    redis = undefined;
+  }
+} else {
+  console.log('⚠️  Redis rate limiter disabled - UPSTASH_REDIS_REST_URL not configured');
+}
 
 /**
  * Rate limiter configurations for different API endpoints
  * 
  * Limits are per user per time window
+ * Note: If Redis is not configured, these will not be used (fail open)
  */
-export const rateLimiters = {
+export const rateLimiters = redis ? {
   /**
    * Webhook endpoint - very permissive since it's from Google
    * 100 requests per minute per IP
@@ -79,7 +91,7 @@ export const rateLimiters = {
     analytics: true,
     prefix: 'ratelimit:general',
   }),
-};
+} : null;
 
 /**
  * Get identifier for rate limiting (user ID or IP address)
@@ -105,12 +117,12 @@ export function getRateLimitIdentifier(
 /**
  * Apply rate limiting to a request
  * 
- * @param ratelimiter - The rate limiter to use
+ * @param ratelimiter - The rate limiter to use (or null if Redis not configured)
  * @param identifier - Unique identifier for the user/IP
  * @returns Object with success status and remaining requests
  */
 export async function applyRateLimit(
-  ratelimiter: Ratelimit,
+  ratelimiter: Ratelimit | null,
   identifier: string
 ): Promise<{
   success: boolean;
@@ -119,6 +131,16 @@ export async function applyRateLimit(
   reset: number;
   pending?: Promise<unknown>;
 }> {
+  // If Redis is not configured, always allow requests (fail open)
+  if (!ratelimiter) {
+    return {
+      success: true,
+      limit: 0,
+      remaining: 0,
+      reset: Date.now(),
+    };
+  }
+
   try {
     const result = await ratelimiter.limit(identifier);
     return {
@@ -144,7 +166,7 @@ export async function applyRateLimit(
 /**
  * Create a rate-limited Next.js API route handler
  * 
- * @param ratelimiter - The rate limiter to use
+ * @param ratelimiter - The rate limiter to use (or null if Redis not configured)
  * @param handler - The actual route handler function
  * @returns Wrapped handler with rate limiting
  * 
@@ -160,7 +182,7 @@ export async function applyRateLimit(
  * ```
  */
 export function withRateLimit(
-  ratelimiter: Ratelimit,
+  ratelimiter: Ratelimit | null,
   handler: (request: NextRequest, userId?: string | null) => Promise<NextResponse>
 ) {
   return async (request: NextRequest, context?: { params?: unknown }) => {
@@ -211,9 +233,14 @@ export function withRateLimit(
  * Useful for checking if a user is rate limited before expensive operations
  */
 export async function checkRateLimit(
-  ratelimiter: Ratelimit,
+  ratelimiter: Ratelimit | null,
   identifier: string
 ): Promise<boolean> {
+  // If Redis is not configured, always allow
+  if (!ratelimiter) {
+    return true;
+  }
+
   try {
     // Note: prefix is protected, so we use a generic key
     // This is a simple check - implement based on your Redis structure

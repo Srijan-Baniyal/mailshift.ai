@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   try {
     // Apply rate limiting to prevent abuse
     const identifier = getRateLimitIdentifier(request);
-    const rateLimitResult = await applyRateLimit(rateLimiters.webhook, identifier);
+    const rateLimitResult = await applyRateLimit(rateLimiters?.webhook ?? null, identifier);
     
     if (!rateLimitResult.success) {
       console.warn(`Rate limit exceeded for webhook from ${identifier}`);

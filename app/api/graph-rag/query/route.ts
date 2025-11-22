@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     // Apply rate limiting
     const identifier = getRateLimitIdentifier(request, clerkUserId);
     const rateLimitResult = await applyRateLimit(
-      rateLimiters.general, // Using general limiter (100/min) - could create specific one
+      rateLimiters?.general ?? null, // Using general limiter (100/min) - could create specific one
       identifier
     );
 

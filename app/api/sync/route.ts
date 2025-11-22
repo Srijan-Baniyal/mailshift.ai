@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const { syncType = "incremental", maxThreads = 100 } = body;
     
     // Apply rate limiting based on sync type
-    const ratelimiter = syncType === "full" ? rateLimiters.syncFull : rateLimiters.syncIncremental;
+    const ratelimiter = syncType === "full" ? (rateLimiters?.syncFull ?? null) : (rateLimiters?.syncIncremental ?? null);
     const identifier = getRateLimitIdentifier(request, userId);
     const rateLimitResult = await applyRateLimit(ratelimiter, identifier);
     

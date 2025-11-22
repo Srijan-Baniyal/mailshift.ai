@@ -45,6 +45,7 @@ export class EmailSyncEngine {
 
   /**
    * Create EmailSyncEngine for the current authenticated user
+   * Auto-creates email account if it doesn't exist
    */
   static async createForCurrentUser(): Promise<EmailSyncEngine> {
     const { userId } = await auth();
@@ -68,13 +69,36 @@ export class EmailSyncEngine {
         throw new Error("No primary email address found");
       }
 
+      console.log(`Creating email account for user ${userId}: ${primaryEmail.emailAddress}`);
+      
       const [newAccount] = await db.insert(emailAccounts).values({
         clerkUserId: userId,
         emailAddress: primaryEmail.emailAddress,
+        displayName: user.firstName || primaryEmail.emailAddress.split('@')[0],
+        provider: "gmail",
         syncStatus: "pending",
       }).returning();
       
       account = [newAccount];
+      
+      console.log(`Created email account ${newAccount.id} for ${primaryEmail.emailAddress}`);
+      
+      // Queue initial sync automatically if entity extraction is enabled
+      if (process.env.ENABLE_ENTITY_EXTRACTION === 'true') {
+        try {
+          const { addSyncJob } = await import('@/lib/queue/email-sync-queue');
+          await addSyncJob({
+            userId,
+            accountId: newAccount.id,
+            syncType: 'full',
+            maxThreads: 500  // Initial sync - moderate amount
+          }, 1);  // High priority
+          console.log(`Queued initial sync for account ${newAccount.id}`);
+        } catch (error) {
+          console.error('Failed to queue initial sync:', error);
+          // Don't fail account creation
+        }
+      }
     }
 
     return new EmailSyncEngine(account[0].id, userId);

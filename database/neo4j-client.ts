@@ -80,7 +80,7 @@ export async function executeReadQuery<T = any>(
 ): Promise<T[]> {
   const session = getNeo4jSession();
   try {
-    const result = await session.readTransaction(tx =>
+    const result = await session.executeRead(tx =>
       tx.run(cypher, params)
     );
     return result.records.map(record => record.toObject() as T);
@@ -98,7 +98,7 @@ export async function executeWriteQuery<T = any>(
 ): Promise<T[]> {
   const session = getNeo4jSession();
   try {
-    const result = await session.writeTransaction(tx =>
+    const result = await session.executeWrite(tx =>
       tx.run(cypher, params)
     );
     return result.records.map(record => record.toObject() as T);
@@ -115,7 +115,7 @@ export async function executeBatchWrite(
 ): Promise<Result[]> {
   const session = getNeo4jSession();
   try {
-    return await session.writeTransaction(async tx => {
+    return await session.executeWrite(async tx => {
       const results: Result[] = [];
       for (const query of queries) {
         const result = await tx.run(query.cypher, query.params);

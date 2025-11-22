@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     // Apply rate limiting
     const identifier = getRateLimitIdentifier(request, clerkUserId);
     const rateLimitResult = await applyRateLimit(
-      rateLimiters.emailRead, // 300/min - permissive for reads
+      rateLimiters?.emailRead ?? null, // 300/min - permissive for reads
       identifier
     );
 

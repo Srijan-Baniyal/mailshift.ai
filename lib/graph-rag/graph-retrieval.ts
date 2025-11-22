@@ -72,7 +72,7 @@ export async function findMatchingEntities(
       RETURN e
       ORDER BY e.mentionCount DESC, e.confidence DESC
       LIMIT $limit
-    `, { accountId, keywords: keywordPatterns, limit });
+    `, { accountId, keywords: keywordPatterns, limit: Math.floor(limit) });
 
     return results.map(r => ({
       id: r.e.properties.id,
@@ -115,7 +115,7 @@ export async function expandEntities(
       RETURN DISTINCT e1, e2, r1, type(r1) as relType, strength
       ORDER BY strength DESC
       LIMIT $maxExpansion
-    `, { entityIds, accountId, maxExpansion });
+    `, { entityIds, accountId, maxExpansion: Math.floor(maxExpansion) });
 
     const entitiesMap = new Map<string, GraphEntity>();
     const relationships: GraphRelationship[] = [];
@@ -176,7 +176,7 @@ export async function getEntityEmails(
              AVG(r.relevance) as avgRelevance
       ORDER BY avgRelevance DESC, dateSent DESC
       LIMIT $limit
-    `, { entityIds, limit });
+    `, { entityIds, limit: Math.floor(limit) });
 
     return results.map(r => r.messageId);
   } catch (error) {

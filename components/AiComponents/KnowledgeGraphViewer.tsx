@@ -9,9 +9,14 @@ import { Badge } from '@/components/ui/badge';
 import { ZoomIn, ZoomOut, Maximize2, RefreshCw, Search } from 'lucide-react';
 import { GraphNetworkData, GraphNode, GraphEdge, EntityType } from '@/types/graph-rag';
 
-// Dynamically import ForceGraph2D to avoid SSR issues
-const ForceGraph2D = dynamic(() => import('react-force-graph').then((mod) => mod.ForceGraph2D), {
+// Dynamically import ForceGraph3D to avoid SSR issues
+const ForceGraph3D = dynamic(() => import('react-force-graph-3d'), {
   ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center">
+      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+    </div>
+  ),
 });
 
 interface KnowledgeGraphViewerProps {
@@ -222,54 +227,28 @@ export default function KnowledgeGraphViewer({ onNodeClick, centerEntityId }: Kn
         )}
 
         {filteredData && !loading && (
-          <ForceGraph2D
+          <ForceGraph3D
             ref={fgRef}
             graphData={filteredData}
             nodeLabel={(node: any) => `${node.name} (${node.type})`}
             nodeColor={(node: any) => node.color || '#999'}
             nodeVal={(node: any) => node.val || 10}
-            nodeCanvasObject={(node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
-              const label = node.name;
-              const fontSize = 12 / globalScale;
-              ctx.font = `${fontSize}px Sans-Serif`;
-              const textWidth = ctx.measureText(label).width;
-              const bckgDimensions = [textWidth, fontSize].map(n => n + fontSize * 0.4);
-
-              // Draw node circle
-              ctx.beginPath();
-              ctx.arc(node.x, node.y, node.val || 5, 0, 2 * Math.PI, false);
-              ctx.fillStyle = node.color || '#999';
-              ctx.fill();
-
-              // Draw label background
-              ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-              ctx.fillRect(
-                node.x - bckgDimensions[0] / 2,
-                node.y + (node.val || 5) + 2,
-                bckgDimensions[0],
-                bckgDimensions[1]
-              );
-
-              // Draw label text
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillStyle = '#fff';
-              ctx.fillText(
-                label,
-                node.x,
-                node.y + (node.val || 5) + 2 + bckgDimensions[1] / 2
-              );
-            }}
+            nodeOpacity={0.9}
             linkLabel={(link: any) => link.label || ''}
             linkWidth={(link: any) => Math.sqrt(link.value || 1)}
-            linkColor={() => '#999'}
+            linkColor={() => '#999999'}
+            linkOpacity={0.6}
             linkDirectionalParticles={2}
             linkDirectionalParticleWidth={2}
             onNodeClick={handleNodeClick}
             cooldownTicks={100}
-            onEngineStop={() => fgRef.current?.zoomToFit(400, 50)}
             width={undefined}
             height={undefined}
+            backgroundColor="rgba(0,0,0,0)"
+            showNavInfo={false}
+            controlType="orbit"
+            enableNodeDrag={true}
+            enableNavigationControls={true}
           />
         )}
 

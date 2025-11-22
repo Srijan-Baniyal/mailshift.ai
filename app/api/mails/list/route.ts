@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     
     // Apply rate limiting for read operations
     const identifier = getRateLimitIdentifier(request, userId);
-    const rateLimitResult = await applyRateLimit(rateLimiters.emailRead, identifier);
+    const rateLimitResult = await applyRateLimit(rateLimiters?.emailRead ?? null, identifier);
     
     if (!rateLimitResult.success) {
       return NextResponse.json(
