@@ -12,7 +12,10 @@
     "db:push": "NODE_TLS_REJECT_UNAUTHORIZED=0 drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "worker": "npx tsx scripts/start-worker.ts",
-    "test-extraction": "npx tsx scripts/test-entity-extraction.ts"
+    "test-extraction": "npx tsx scripts/test-entity-extraction.ts",
+    "generate-embeddings": "npx tsx scripts/generate-embeddings.ts",
+    "test-embeddings": "npx tsx scripts/test-embeddings.ts",
+    "test-hybrid": "npx tsx scripts/test-hybrid-retrieval.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.71",

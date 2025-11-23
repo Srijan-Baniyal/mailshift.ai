@@ -10,6 +10,22 @@ AI-powered email management with Graph RAG for context-rich insights.
 
 ---
 
+# Mailshift.ai
+
+Turn your messy inbox into a structured knowledge graph that you can query like a brain — without leaking your data.
+
+## 📚 Documentation
+
+**New to MailShift?** Check out the comprehensive documentation:
+
+- 🚀 **[Quick Start](docs/setup/QUICK_START.md)** - Get started in 5 minutes
+- 🧠 **[GraphRAG Guide](docs/graphrag/GRAPHRAG_QUICKSTART.md)** - Automated AI system setup  
+- 📖 **[Full Docs](docs/README.md)** - Complete documentation index
+
+**Everything auto-processes when you run `pnpm dev`!**
+
+---
+
 ## 🎯 Overview
 
 MailShift.ai reimagines email as a structured knowledge graph. Instead of searching through threads, ask natural language questions and get intelligent, context-aware answers powered by Graph RAG (Retrieval-Augmented Generation).

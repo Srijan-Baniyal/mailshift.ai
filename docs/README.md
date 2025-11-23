@@ -1,291 +1,179 @@
-# 📚 MailShift.ai Documentation
+# MailShift Documentation
 
-Complete documentation for MailShift.ai - AI-powered email management with Graph RAG.
+Welcome to the MailShift documentation! This directory contains all setup guides, development documentation, and phase histories.
 
----
+## 📚 Documentation Structure
 
-## 📖 Table of Contents
+### Setup & Getting Started
+- **[QUICK_START.md](setup/QUICK_START.md)** - Quick start guide for new users
+- **[SETUP.md](setup/SETUP.md)** - Comprehensive setup instructions
+- **[START_HERE.md](setup/START_HERE.md)** - First steps and overview
 
-### Getting Started
-- [Main README](../README.md) - Project overview, installation, and quick start
-- [Development Progress](README.PROGRESS.md) - Current implementation status and roadmap
+### GraphRAG System
+- **[GRAPHRAG_QUICKSTART.md](graphrag/GRAPHRAG_QUICKSTART.md)** - ⭐ **START HERE** for GraphRAG automation
+- **[DEBUG_GRAPH.md](graphrag/DEBUG_GRAPH.md)** - Knowledge graph debugging guide
+- **[TEST_EXTRACTION.md](graphrag/TEST_EXTRACTION.md)** - Entity extraction testing
 
-### Phase Documentation
-- [Phase 3: Knowledge Graph](PHASE3_NEO4J_COMPLETE.md) - Neo4j integration and entity extraction
-- [Phase 3: Integration](PHASE3_INTEGRATION_COMPLETE.md) - Entity extraction integration with email sync
-- [Phase 3: Summary](PHASE3_SUMMARY.md) - Knowledge graph implementation summary
-- [Phase 4: Graph RAG](PHASE4_COMPLETE.md) - Complete Graph RAG implementation
-- [Phase 4: Progress](PHASE4_PROGRESS.md) - Graph RAG development progress
-
-### Security & Configuration
-- [Security Setup](SECURITY_SETUP.md) - Complete security configuration guide
-- [Security Implementation](SECURITY_IMPLEMENTATION_SUMMARY.md) - Security features summary
-- [Security Quickstart](SECURITY_QUICKSTART.md) - Quick security setup guide
-
-### Archived Documentation
-- [Archive Folder](archive/) - Historical documentation and phase 1-2 docs
+### Phase History
+Historical documentation from each development phase:
+- PHASE3 - Neo4j knowledge graph integration
+- PHASE4 - Security and authentication improvements  
+- Security implementation summaries
+- Progress reports
 
 ---
 
-## 🏗️ Architecture Overview
+## 🚀 Quick Start (TL;DR)
 
-### System Components
+**Just want to get started? Run:**
 
-```
-┌─────────────────────────────────────────────────────┐
-│                   MailShift.ai                       │
-│              AI Email Knowledge Graph                │
-└─────────────────────────────────────────────────────┘
-                         │
-        ┌────────────────┼────────────────┐
-        │                │                │
-        ▼                ▼                ▼
-┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│   Frontend   │  │   Backend    │  │  AI/ML Layer │
-│              │  │              │  │              │
-│  Next.js 15  │  │  PostgreSQL  │  │   OpenAI     │
-│  React 19    │  │  Neo4j 6.0   │  │   GPT-4o     │
-│  shadcn/ui   │  │  Redis       │  │  Embeddings  │
-│  D3.js Graph │  │  Bull Queue  │  │  RAG Pipeline│
-└──────────────┘  └──────────────┘  └──────────────┘
+```bash
+# 1. Install dependencies
+pnpm install
+
+# 2. Set up environment
+cp .env.example .env
+# Edit .env with your credentials
+
+# 3. Start the app
+pnpm dev
 ```
 
-### Data Flow
+**GraphRAG auto-processes emails in the background!** ✨
 
-1. **Email Ingestion**
-   - Gmail API → PostgreSQL (storage)
-   - Background jobs → Entity extraction
-   - Entities → Neo4j (knowledge graph)
-
-2. **Real-Time Updates**
-   - Gmail Watch API → Pub/Sub → Webhook
-   - Webhook → Redis Queue → Workers
-   - Workers → Incremental sync
-
-3. **Graph RAG Query**
-   - User question → Entity extraction
-   - Hybrid search (vector + graph)
-   - Context building → LLM
-   - Streaming response with sources
+Everything just works. See [graphrag/GRAPHRAG_QUICKSTART.md](graphrag/GRAPHRAG_QUICKSTART.md) for details.
 
 ---
 
-## 📦 Implementation Phases
+## 📋 What is MailShift?
 
-### ✅ Phase 1: Email Storage (Complete)
-**Duration**: 2 weeks  
-**Status**: Production Ready
+MailShift transforms your email into a queryable knowledge graph. Ask questions in natural language and get answers backed by your actual emails.
 
-- PostgreSQL database with Drizzle ORM
-- Complete email schema (threads, messages, content)
-- Gmail API integration with OAuth
-- Full and incremental sync engine
-- Multi-tenant architecture
-- API routes for CRUD operations
-
-**Key Files**:
-- `database/schema.ts` - Database schema
-- `lib/EmailUtilities/email-sync-engine.ts` - Sync logic
-- `lib/EmailUtilities/gmail-client.ts` - Gmail API wrapper
+**Features:**
+- 🧠 **Knowledge Graph** - Neo4j-powered entity and relationship extraction
+- 🔍 **Hybrid Search** - Vector embeddings + graph + keyword search
+- 💬 **AI Chat** - Ask questions about your inbox
+- 📊 **Source Attribution** - Every answer cites specific emails
+- 🔄 **Auto-Processing** - Background embedding & entity extraction
 
 ---
 
-### ✅ Phase 2: Real-Time Sync (Complete)
-**Duration**: 1 week  
-**Status**: Production Ready
+## 🛠️ Technology Stack
 
-- Gmail Watch API integration
-- Google Cloud Pub/Sub notifications
-- Bull + Redis background job queue
-- Automated watch renewal scheduler
-- Webhook verification and security
-- 1000+ concurrent users supported
-
-**Key Files**:
-- `app/api/gmail-webhook/route.ts` - Webhook handler
-- `lib/queue/email-sync-queue.ts` - Job queue
-- `lib/scheduler/watch-renewal-scheduler.ts` - Auto-renewal
-
-**Documentation**: See `archive/PHASE2_REALTIME_SYNC.md`
+- **Frontend**: Next.js 15, React 19, TypeScript
+- **Database**: PostgreSQL with pgvector
+- **Vector Storage**: pgvector for embeddings
+- **Knowledge Graph**: Neo4j
+- **AI**: OpenAI (embeddings + GPT)
+- **Auth**: Clerk
+- **Email**: Gmail API
+- **Background Jobs**: Bull + Redis
 
 ---
 
-### ✅ Phase 3: Knowledge Graph (Complete)
-**Duration**: 1 week  
-**Status**: Production Ready
+## 📖 Key Documentation
 
-- Neo4j 6.0 integration
-- OpenAI-powered entity extraction
-- 6 entity types (Person, Organization, Topic, Project, Location, Event)
-- Relationship mapping (COMMUNICATES_WITH, CO_OCCURS_WITH, MENTIONED_IN)
-- Graph queries and statistics
-- API routes for entity management
+### For New Users
+1. Read [setup/QUICK_START.md](setup/QUICK_START.md) to get started
+2. Configure your environment following [setup/SETUP.md](setup/SETUP.md)
+3. Enable GraphRAG following [graphrag/GRAPHRAG_QUICKSTART.md](graphrag/GRAPHRAG_QUICKSTART.md)
 
-**Key Files**:
-- `database/neo4j-client.ts` - Neo4j driver
-- `lib/knowledge-graph/entity-extractor.ts` - AI extraction
-- `lib/knowledge-graph/neo4j-graph-service.ts` - Graph operations
-- `app/api/knowledge-graph/` - Entity API routes
-
-**Documentation**: See `PHASE3_NEO4J_COMPLETE.md`
+### For Developers
+1. **Entity Extraction**: See [graphrag/TEST_EXTRACTION.md](graphrag/TEST_EXTRACTION.md)
+2. **Knowledge Graph**: See [graphrag/DEBUG_GRAPH.md](graphrag/DEBUG_GRAPH.md)
+3. **Phase History**: Check `phase-history/` for implementation details
 
 ---
 
-### ✅ Phase 4: Graph RAG (Complete)
-**Duration**: 1 week  
-**Status**: Production Ready
+## 🔧 GraphRAG System (New!)
 
-- Complete RAG pipeline
-- Hybrid retrieval (vector + graph search)
-- Context builder with token management
-- LLM integration (GPT-4o-mini)
-- Interactive UI components
-- Force-directed graph visualization
-- Chat interface with source attribution
+The GraphRAG system automatically:
+- Generates vector embeddings for semantic search
+- Extracts entities (people, topics, organizations) from emails
+- Builds a knowledge graph in Neo4j
+- Enables intelligent hybrid retrieval
 
-**Key Files**:
-- `lib/graph-rag/rag-pipeline.ts` - RAG orchestration
-- `lib/graph-rag/context-builder.ts` - Context formatting
-- `lib/graph-rag/hybrid-retrieval.ts` - Hybrid search
-- `app/api/graph-rag/` - Graph RAG API routes
-- `components/AiComponents/` - UI components
-
-**Documentation**: See `PHASE4_COMPLETE.md`
+Read the [GraphRAG Quick Start Guide](graphrag/GRAPHRAG_QUICKSTART.md) to learn more.
 
 ---
 
-## 🔐 Security Features
+## 💡 Common Tasks
 
-### Authentication
-- **Clerk** - User authentication and session management
-- **JWT tokens** - Secure API access
-- **Protected routes** - All API endpoints require auth
+### Generate Embeddings
+```bash
+pnpm generate-embeddings --account-id 1
+```
 
-### Rate Limiting
-Implemented with Upstash Redis:
-- Graph RAG queries: 100 requests/min per user
-- Entity reads: 300 requests/min per user
-- Webhook: 100 requests/min per IP
-- Email operations: Variable limits
+### Test GraphRAG
+```bash
+pnpm test-hybrid
+pnpm test-embeddings
+pnpm test-extraction
+```
 
-**Documentation**: See `SECURITY_SETUP.md`
-
-### Data Security
-- User isolation by account ID
-- No cross-tenant data leakage
-- Webhook HMAC verification
-- Timestamp validation
-- Replay attack prevention
+### Debug Knowledge Graph
+```bash
+# See graphrag/DEBUG_GRAPH.md
+```
 
 ---
 
-## 🚀 Quick Links
+## 🐛 Troubleshooting
 
-### Development
-- [Project Structure](../README.md#-project-structure)
-- [Installation Guide](../README.md#-installation)
-- [Development Workflow](../README.md#-development-workflow)
+### No embeddings generated
+- Check `ENABLE_AUTO_EMBEDDINGS=true` in `.env`
+- Wait 30 minutes for background processing
+- Or run `pnpm generate-embeddings --account-id 1`
 
-### API Documentation
-- Graph RAG API: `/api/graph-rag/query` - Natural language queries
-- Entities API: `/api/graph-rag/entities` - Entity management
-- Network API: `/api/graph-rag/network` - Graph visualization data
-- Email API: `/api/mails/*` - Email operations
+### Entity extraction not working
+- Check `ENABLE_ENTITY_EXTRACTION=true` in `.env`
+- Verify `OPENAI_API_KEY` is set
+- Check console logs for errors
 
-### Troubleshooting
-- [Common Issues](../README.md#-troubleshooting)
-- [Neo4j Connection](PHASE3_NEO4J_COMPLETE.md#-troubleshooting)
-- [Security Issues](SECURITY_SETUP.md)
-
----
-
-## 📊 Performance Metrics
-
-### Current Benchmarks
-- **Email Sync**: 1000 emails in ~60 seconds
-- **Entity Extraction**: ~5 emails/second (with OpenAI)
-- **Graph Query**: <100ms average response time
-- **Vector Search**: <50ms average
-- **Hybrid Retrieval**: <200ms average
-- **Concurrent Users**: 1000+ supported
-
-### Scalability
-- Horizontal scaling ready
-- Redis caching layer (5-10 min TTL)
-- Connection pooling (50 connections)
-- Background job processing
-- Optimized database indexes
+### Neo4j connection issues
+- Verify `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD` in `.env`
+- Ensure Neo4j is running
+- Test connection in Neo4j Browser
 
 ---
 
-## 🗺️ Development Roadmap
+## 📝 Environment Variables
 
-### Current Status: Phase 4 Complete ✅
+See `.env.example` for all available options. Key variables:
 
-### Phase 5: Advanced Features (Planned)
-- [ ] Multi-account support (multiple Gmail accounts per user)
-- [ ] AI-powered email composition
-- [ ] Smart filters and auto-categorization
-- [ ] Calendar integration
-- [ ] Mobile app (React Native)
-- [ ] Email sentiment analysis
-- [ ] Automated follow-up suggestions
-- [ ] Integration with other email providers (Outlook, Yahoo)
+```env
+# Required
+DATABASE_URL=postgresql://...
+NEO4J_URI=neo4j+s://...
+OPENAI_API_KEY=sk-...
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_...
+CLERK_SECRET_KEY=sk_...
 
-### Phase 6: Enterprise Features (Future)
-- [ ] Team collaboration
-- [ ] Shared knowledge graphs
-- [ ] Admin dashboard
-- [ ] Advanced analytics
-- [ ] Custom LLM fine-tuning
-- [ ] On-premise deployment option
+# GraphRAG Features
+ENABLE_AUTO_EMBEDDINGS=true
+ENABLE_ENTITY_EXTRACTION=true
+ENABLE_GRAPH_RAG=true
+GRAPHRAG_PROCESSING_INTERVAL_MINUTES=30
+```
 
 ---
 
-## 🧪 Testing & Quality
+## 🤝 Contributing
 
-### Test Coverage
-- Unit tests: Planned
-- Integration tests: Planned
-- E2E tests: Planned
-
-### Code Quality
-- TypeScript strict mode
-- ESLint configuration
-- Prettier formatting
-- Pre-commit hooks (optional)
+When adding documentation:
+1. Place setup guides in `docs/setup/`
+2. Place GraphRAG docs in `docs/graphrag/`
+3. Update this README with links
+4. Keep docs concise and action-oriented
 
 ---
 
-## 📝 Contributing
+## 📚 Additional Resources
 
-This is a private project. For internal team members:
-
-1. Follow the development workflow in main README
-2. Adhere to TypeScript strict typing
-3. Document all major features
-4. Update relevant phase documentation
-5. Test thoroughly before committing
+- **Main README**: [../README.md](../README.md)
+- **Walkthrough**: [../.gemini/antigravity/brain/.../walkthrough.md](../.gemini/antigravity/brain/660a65f2-5a0b-492a-92cd-9cd5e9dd6239/walkthrough.md)
+- **Implementation Plan**: [../.gemini/antigravity/brain/.../implementation_plan.md](../.gemini/antigravity/brain/660a65f2-5a0b-492a-92cd-9cd5e9dd6239/implementation_plan.md)
 
 ---
 
-## 📞 Support
-
-For questions or issues:
-- Check documentation first
-- Review troubleshooting guides
-- Contact development team
-
----
-
-## 📅 Last Updated
-
-This documentation was last updated: **November 21, 2024**
-
-For the latest changes, see:
-- [Development Progress](README.PROGRESS.md)
-- [Git commit history](../.git/logs/HEAD)
-
----
-
-**MailShift.ai Documentation** - Building the future of email intelligence.
+**Need help?** Check the relevant documentation above or ask in the chat!

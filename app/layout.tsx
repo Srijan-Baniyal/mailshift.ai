@@ -7,6 +7,9 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
 
+// Initialize GraphRAG background processor (server-side only)
+import "@/lib/graph-rag/init";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
