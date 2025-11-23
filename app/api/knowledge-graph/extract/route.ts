@@ -3,7 +3,6 @@ import { auth } from "@clerk/nextjs/server";
 import { db } from "@/database";
 import { emailAccounts, emailMessages } from "@/database/schema";
 import { eq, desc } from "drizzle-orm";
-import { addEntityExtractionJob } from "@/lib/queue/email-sync-queue";
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,6 +36,9 @@ export async function POST(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '100');
     const messageId = searchParams.get('messageId');
+
+    // Dynamic import to avoid bundling Bull in serverless
+    const { addEntityExtractionJob } = await import("@/lib/queue/email-sync-queue");
 
     let jobsQueued = 0;
 

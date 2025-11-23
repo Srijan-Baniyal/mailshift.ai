@@ -3,7 +3,6 @@ import { auth } from '@clerk/nextjs/server';
 import { db } from '@/database/client';
 import { emailAccounts, emailMessages } from '@/database/schema';
 import { eq, and, isNull } from 'drizzle-orm';
-import { addEntityExtractionJob } from '@/lib/queue/email-sync-queue';
 
 /**
  * POST /api/knowledge-graph/auto-extract
@@ -52,6 +51,9 @@ export async function POST(request: NextRequest) {
         queued: 0,
       });
     }
+
+    // Dynamic import to avoid bundling Bull in serverless
+    const { addEntityExtractionJob } = await import('@/lib/queue/email-sync-queue');
 
     // Queue entity extraction jobs
     let queued = 0;

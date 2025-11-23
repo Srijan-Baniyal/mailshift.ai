@@ -1,6 +1,5 @@
 import { db } from "@/database/client";
 import { emailAccounts } from "@/database/schema";
-import { watchRenewalQueue, addWatchRenewalJob } from "@/lib/queue/email-sync-queue";
 import { eq, sql } from "drizzle-orm";
 
 /**
@@ -8,6 +7,8 @@ import { eq, sql } from "drizzle-orm";
  * 
  * Gmail Watch subscriptions expire after 7 days. This scheduler ensures
  * that watches are renewed automatically before expiration.
+ * 
+ * Note: Bull queues only work in worker environments, not serverless.
  */
 
 // Store watch expiration info in database
@@ -66,9 +67,14 @@ export async function scheduleWatchRenewal(
     WHERE id = ${accountId}
   `);
   
-  // Add renewal job to queue
+  // Add renewal job to queue (only if queue is available)
   if (delayMs > 0) {
-    await addWatchRenewalJob(accountId, userId);
+    try {
+      const { addWatchRenewalJob } = await import("@/lib/queue/email-sync-queue");
+      await addWatchRenewalJob(accountId, userId);
+    } catch (error) {
+      console.warn("Queue not available, watch renewal must be handled by worker:", error);
+    }
   } else {
     console.warn(`Watch already expired or expiring soon for account ${accountId}`);
   }
@@ -97,6 +103,9 @@ export async function checkExpiredWatches() {
     }
     
     console.log(`Found ${expiringWatches.rows.length} watches that need renewal`);
+    
+    // Dynamic import for queue
+    const { addWatchRenewalJob } = await import("@/lib/queue/email-sync-queue");
     
     // Schedule renewal for each account
     for (const row of expiringWatches.rows) {
@@ -129,6 +138,9 @@ export async function setupWatchRenewalScheduler() {
     
     // Ensure watch expiration columns exist
     await ensureWatchExpirationColumn();
+    
+    // Dynamic import for queue (only in worker environment)
+    const { watchRenewalQueue } = await import("@/lib/queue/email-sync-queue");
     
     // Add a repeatable job that runs daily at 2 AM
     await watchRenewalQueue.add(
