@@ -1,7 +1,7 @@
 # 📧 Fluxra.ai
 
 **Transform your inbox into an intelligent knowledge graph.**  
-AI-powered email management with Graph RAG for context-rich insights.
+AI-powered email management with Graph RAG for context-rich insights and better email management.
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
