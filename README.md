@@ -16,7 +16,7 @@ Turn your messy inbox into a structured knowledge graph that you can query like 
 
 ## 📚 Documentation
 
-**New to MailShift?** Check out the comprehensive documentation:
+**New to MailShift?** Check out the comprehensive documentation (carefully):
 
 - 🚀 **[Quick Start](docs/setup/QUICK_START.md)** - Get started in 5 minutes
 - 🧠 **[GraphRAG Guide](docs/graphrag/GRAPHRAG_QUICKSTART.md)** - Automated AI system setup  
