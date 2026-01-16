@@ -10,7 +10,7 @@ AI-powered email management with Graph RAG for context-rich insights and better 
 
 ---
 
-# Mailshift.ai
+# Fluxra.ai
 
 Turn your messy inbox into a structured knowledge graph that you can query like a brain — without leaking your data.
 
