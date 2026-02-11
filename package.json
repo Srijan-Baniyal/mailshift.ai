@@ -81,7 +81,7 @@
     "@upstash/ratelimit": "^2.0.7",
     "@upstash/redis": "^1.35.6",
     "ai": "^5.0.99",
-    "axios": "^1.13.2",
+    "axios": "^1.13.5",
     "bull": "^4.16.5",
     "cheerio": "^1.1.2",
     "class-variance-authority": "^0.7.1",
