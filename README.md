@@ -607,3 +607,5 @@ Built with:
 ---
 
 **MailShift.ai** — Not just email search. Your inbox, reimagined as a knowledge graph you can query with natural language.
+
+Future Project
