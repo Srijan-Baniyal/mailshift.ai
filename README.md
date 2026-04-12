@@ -1,4 +1,4 @@
-# 📧 Fluxra.ai
+# 📧 Fluxra.ai # future plans with it.
 
 **Transform your inbox into an intelligent knowledge graph.**  
 AI-powered email management with Graph RAG for context-rich insights and better email management.
